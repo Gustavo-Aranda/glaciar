@@ -128,8 +128,10 @@ namespace glaciar.Application.Services.Vendas
             }
             var carrinhoDto = VendasMapper.ParaCarrinho(carrinho);
 
-            // 2. Endereço principal do cliente
-            var enderecos = await _enderecoService.GetEnderecoClienteAsync(usuarioId);
+            // 2. Endereço principal de entrega do cliente
+            var enderecos = (await _enderecoService.GetEnderecoClienteAsync(usuarioId))
+                .Where(e => e.EhEntrega)
+                .ToList();
             var enderecoPrincipal = enderecos.FirstOrDefault(e => e.Padrao) ?? enderecos.FirstOrDefault();
 
             // 3. Frete e total inicial
@@ -172,12 +174,17 @@ namespace glaciar.Application.Services.Vendas
                     UsuarioId = usuarioId,
                     Apelido = dto.NovoEndereco.Apelido,
                     Cep = dto.NovoEndereco.Cep,
+                    TipoResidencia = dto.NovoEndereco.TipoResidencia,
+                    TipoLogradouro = dto.NovoEndereco.TipoLogradouro,
                     Logradouro = dto.NovoEndereco.Logradouro,
                     Numero = dto.NovoEndereco.Numero,
                     Complemento = dto.NovoEndereco.Complemento,
                     Bairro = dto.NovoEndereco.Bairro,
                     Cidade = dto.NovoEndereco.Cidade,
-                    Estado = dto.NovoEndereco.Estado
+                    Estado = dto.NovoEndereco.Estado,
+                    Pais = dto.NovoEndereco.Pais,
+                    EhEntrega = true,
+                    EhCobranca = false
                 }, dto.NovoEndereco.SalvarNoPerfil);
             }
 
@@ -318,6 +325,7 @@ namespace glaciar.Application.Services.Vendas
                 {
                     _cartaoService.ValidarCartao(
                         c.NovoCartao.Numero,
+                        c.NovoCartao.NomeImpresso,
                         c.NovoCartao.Cvv,
                         c.NovoCartao.Bandeira,
                         c.NovoCartao.MesValidade,
@@ -344,6 +352,7 @@ namespace glaciar.Application.Services.Vendas
                     {
                         UsuarioId = usuarioId,
                         Numero = c.NovoCartao.Numero,
+                        NomeImpresso = c.NovoCartao.NomeImpresso,
                         Cvv = c.NovoCartao.Cvv,
                         Bandeira = c.NovoCartao.Bandeira,
                         MesValidade = c.NovoCartao.MesValidade,

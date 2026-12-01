@@ -6,6 +6,7 @@ namespace glaciar.Application.DTOs.Clientes
     {
         public int UsuarioId { get; set; }
         public string Numero { get; set; } = string.Empty;
+        public string NomeImpresso { get; set; } = string.Empty;
         public string Cvv { get; set; } = string.Empty;
         public BandeiraCartao Bandeira { get; set; }
         public int MesValidade { get; set; }

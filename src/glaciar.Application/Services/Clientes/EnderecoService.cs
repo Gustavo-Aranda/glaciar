@@ -2,6 +2,7 @@ using glaciar.Application.DTOs.Enderecos;
 using glaciar.Application.Interfaces.Services;
 using glaciar.Application.Mappings;
 using glaciar.Domain.Entities.Clientes;
+using glaciar.Domain.Entities.Clientes.Enum;
 using glaciar.Domain.Exceptions;
 using glaciar.Domain.Interfaces.Repositories;
 
@@ -31,7 +32,11 @@ namespace glaciar.Application.Services.Enderecos
         // ==========================================
         public async Task<EnderecoResponseDTO> CreateEnderecoAsync(EnderecoCreateDTO dto)
         {
-            ValidarDadosEndereco(dto.Cep, dto.Logradouro, dto.Numero, dto.Bairro, dto.Cidade, dto.Apelido);
+            dto.Cep = NormalizarCep(dto.Cep);
+            ValidarDadosEndereco(
+                dto.Cep, dto.TipoResidencia, dto.TipoLogradouro, dto.Logradouro,
+                dto.Numero, dto.Bairro, dto.Cidade, dto.Estado, dto.Pais,
+                dto.Apelido, dto.EhEntrega, dto.EhCobranca);
             await ValidarSeClienteExisteAsync(dto.UsuarioId);
 
             var enderecoFisico = await ObterOuRegistrarEnderecoFisicoAsync(dto);
@@ -63,12 +68,19 @@ namespace glaciar.Application.Services.Enderecos
         // ==========================================
         public async Task UpdateEnderecoAsync(EnderecoUpdateDTO dto)
         {
-            ValidarDadosEndereco(dto.Cep, dto.Logradouro, dto.Numero, dto.Bairro, dto.Cidade, dto.Apelido);
+            dto.Cep = NormalizarCep(dto.Cep);
+            ValidarDadosEndereco(
+                dto.Cep, dto.TipoResidencia, dto.TipoLogradouro, dto.Logradouro,
+                dto.Numero, dto.Bairro, dto.Cidade, dto.Estado, dto.Pais,
+                dto.Apelido, dto.EhEntrega, dto.EhCobranca);
             var vinculo = await ObterVinculoValidadoAsync(dto.UsuarioEnderecoId);
 
+            await GarantirMinimoEnderecosClienteAsync(vinculo.UsuarioId, vinculo.Id, dto.EhEntrega, dto.EhCobranca);
             await AtualizarRegraDeEnderecoPadraoAsync(vinculo, dto.Padrao);
             
-            vinculo.Apelido = dto.Apelido;
+            vinculo.Apelido = dto.Apelido.Trim();
+            vinculo.EhEntrega = dto.EhEntrega;
+            vinculo.EhCobranca = dto.EhCobranca;
 
             if (vinculo.Endereco != null)
             {
@@ -83,12 +95,15 @@ namespace glaciar.Application.Services.Enderecos
                     var novoEndereco = new Endereco
                     {
                         Cep = dto.Cep,
-                        Logradouro = dto.Logradouro,
-                        Numero = dto.Numero,
-                        Complemento = dto.Complemento,
-                        Bairro = dto.Bairro,
-                        Cidade = dto.Cidade,
-                        Estado = dto.Estado
+                        TipoResidencia = dto.TipoResidencia.Trim(),
+                        TipoLogradouro = dto.TipoLogradouro.Trim(),
+                        Logradouro = dto.Logradouro.Trim(),
+                        Numero = dto.Numero.Trim(),
+                        Complemento = dto.Complemento?.Trim(),
+                        Bairro = dto.Bairro.Trim(),
+                        Cidade = dto.Cidade.Trim(),
+                        Estado = dto.Estado,
+                        Pais = dto.Pais.Trim()
                     };
 
                     await _enderecoRepository.AddAsync(novoEndereco);
@@ -112,6 +127,8 @@ namespace glaciar.Application.Services.Enderecos
         {
             var vinculo = await ObterVinculoValidadoAsync(usuarioEnderecoId);
 
+            await GarantirMinimoEnderecosClienteAsync(vinculo.UsuarioId, vinculo.Id, manterEntrega: false, manterCobranca: false);
+
             vinculo.Padrao = false; 
             vinculo.Ativo = false;  
 
@@ -124,7 +141,7 @@ namespace glaciar.Application.Services.Enderecos
         public async Task<EnderecoResponseDTO> ObterEnderecoDoClienteAsync(int usuarioId, int usuarioEnderecoId)
         {
             var vinculo = await _usuarioEnderecoRepository.GetByIdAsync(usuarioEnderecoId);
-            if (vinculo == null || vinculo.UsuarioId != usuarioId || !vinculo.Ativo || vinculo.Endereco == null)
+            if (vinculo == null || vinculo.UsuarioId != usuarioId || !vinculo.Ativo || !vinculo.EhEntrega || vinculo.Endereco == null)
                 throw new DomainValidationException("Endereço de entrega não encontrado para este cliente.");
 
             return ClientesMapper.ParaEndereco(vinculo.Endereco);
@@ -132,13 +149,17 @@ namespace glaciar.Application.Services.Enderecos
 
         public async Task<EnderecoResponseDTO> RegistrarEnderecoDeEntregaAsync(EnderecoCreateDTO dto, bool salvarNoPerfil)
         {
-            dto.Cep = new string((dto.Cep ?? string.Empty).Where(char.IsDigit).ToArray());
+            dto.Cep = NormalizarCep(dto.Cep);
+            dto.EhEntrega = true;
 
             // Apelido só é exigido quando o endereço vai para o perfil do cliente.
             if (!salvarNoPerfil && string.IsNullOrWhiteSpace(dto.Apelido))
                 dto.Apelido = "Entrega";
 
-            ValidarDadosEndereco(dto.Cep, dto.Logradouro, dto.Numero, dto.Bairro, dto.Cidade, dto.Apelido);
+            ValidarDadosEndereco(
+                dto.Cep, dto.TipoResidencia, dto.TipoLogradouro, dto.Logradouro,
+                dto.Numero, dto.Bairro, dto.Cidade, dto.Estado, dto.Pais,
+                dto.Apelido, dto.EhEntrega, dto.EhCobranca);
             await ValidarSeClienteExisteAsync(dto.UsuarioId);
 
             var enderecoFisico = await ObterOuRegistrarEnderecoFisicoAsync(dto);
@@ -156,6 +177,9 @@ namespace glaciar.Application.Services.Enderecos
         // MÉTODOS PRIVADOS 
         // ==========================================
 
+        private static string NormalizarCep(string? cep) =>
+            new((cep ?? string.Empty).Where(char.IsDigit).ToArray());
+
         private async Task ValidarSeClienteExisteAsync(int usuarioId)
         {
             var cliente = await _usuarioRepository.GetByIdAsync(usuarioId);
@@ -163,48 +187,99 @@ namespace glaciar.Application.Services.Enderecos
                 throw new DomainValidationException("O cliente informado não existe no sistema.");
         }
 
+        private async Task GarantirMinimoEnderecosClienteAsync(
+            int usuarioId,
+            int vinculoAlvoId,
+            bool manterEntrega,
+            bool manterCobranca)
+        {
+            var cliente = await _usuarioRepository.GetByIdAsync(usuarioId);
+            if (cliente == null || cliente.TipoUsuario != TipoUsuario.CLI) return;
+
+            var outrosAtivos = (await _usuarioEnderecoRepository.GetAtivosByUsuarioIdAsync(usuarioId))
+                .Where(e => e.Id != vinculoAlvoId)
+                .ToList();
+
+            var teraEntrega = manterEntrega || outrosAtivos.Any(e => e.EhEntrega);
+            var teraCobranca = manterCobranca || outrosAtivos.Any(e => e.EhCobranca);
+
+            if (!teraEntrega)
+                throw new DomainValidationException("O cliente deve manter ao menos um endereço de entrega ativo.");
+
+            if (!teraCobranca)
+                throw new DomainValidationException("O cliente deve manter ao menos um endereço de cobrança ativo.");
+        }
+
         private static void ValidarDadosEndereco(
             string cep,
+            string tipoResidencia,
+            string tipoLogradouro,
             string logradouro,
             string numero,
             string bairro,
             string cidade,
-            string apelido)
+            Estados estado,
+            string pais,
+            string apelido,
+            bool ehEntrega,
+            bool ehCobranca)
         {
-            if (string.IsNullOrWhiteSpace(cep) || cep.Replace("-", string.Empty).Length != 8)
+            if (string.IsNullOrWhiteSpace(cep) || cep.Length != 8)
                 throw new DomainValidationException("O CEP informado é inválido.");
 
-            if (string.IsNullOrWhiteSpace(logradouro))
+            if (string.IsNullOrWhiteSpace(tipoResidencia) || tipoResidencia.Trim().Length > 30)
+                throw new DomainValidationException("O tipo de residência é obrigatório.");
+
+            if (string.IsNullOrWhiteSpace(tipoLogradouro) || tipoLogradouro.Trim().Length > 30)
+                throw new DomainValidationException("O tipo de logradouro é obrigatório.");
+
+            if (string.IsNullOrWhiteSpace(logradouro) || logradouro.Trim().Length > 100)
                 throw new DomainValidationException("O logradouro é obrigatório.");
 
-            if (string.IsNullOrWhiteSpace(numero))
+            if (string.IsNullOrWhiteSpace(numero) || numero.Trim().Length > 10)
                 throw new DomainValidationException("O número do endereço é obrigatório.");
 
-            if (string.IsNullOrWhiteSpace(bairro))
+            if (string.IsNullOrWhiteSpace(bairro) || bairro.Trim().Length > 100)
                 throw new DomainValidationException("O bairro é obrigatório.");
 
-            if (string.IsNullOrWhiteSpace(cidade))
+            if (string.IsNullOrWhiteSpace(cidade) || cidade.Trim().Length > 100)
                 throw new DomainValidationException("A cidade é obrigatória.");
 
-            if (string.IsNullOrWhiteSpace(apelido))
+            if (!Enum.IsDefined(estado))
+                throw new DomainValidationException("O estado informado é inválido.");
+
+            if (string.IsNullOrWhiteSpace(pais) || pais.Trim().Length > 60)
+                throw new DomainValidationException("O país é obrigatório.");
+
+            if (string.IsNullOrWhiteSpace(apelido) || apelido.Trim().Length > 50)
                 throw new DomainValidationException("O apelido do endereço é obrigatório.");
+
+            if (!ehEntrega && !ehCobranca)
+                throw new DomainValidationException("O endereço deve ser configurado para entrega, cobrança ou ambos.");
         }
 
         private async Task<Endereco> ObterOuRegistrarEnderecoFisicoAsync(EnderecoCreateDTO dto)
         {
-            var endereco = await _enderecoRepository.BuscarPorCepENumeroAsync(dto.Cep, dto.Numero);
+            var endereco = await _enderecoRepository.BuscarPorCepENumeroAsync(
+                dto.Cep,
+                dto.Numero.Trim(),
+                dto.Complemento,
+                dto.TipoResidencia);
 
             if (endereco == null)
             {
                 endereco = new Endereco
                 {
                     Cep = dto.Cep,
-                    Logradouro = dto.Logradouro,
-                    Numero = dto.Numero,
-                    Complemento = dto.Complemento,
-                    Bairro = dto.Bairro,
-                    Cidade = dto.Cidade,
-                    Estado = dto.Estado
+                    TipoResidencia = dto.TipoResidencia.Trim(),
+                    TipoLogradouro = dto.TipoLogradouro.Trim(),
+                    Logradouro = dto.Logradouro.Trim(),
+                    Numero = dto.Numero.Trim(),
+                    Complemento = dto.Complemento?.Trim(),
+                    Bairro = dto.Bairro.Trim(),
+                    Cidade = dto.Cidade.Trim(),
+                    Estado = dto.Estado,
+                    Pais = dto.Pais.Trim()
                 };
                 
                 await _enderecoRepository.AddAsync(endereco);
@@ -227,8 +302,10 @@ namespace glaciar.Application.Services.Enderecos
             {
                 UsuarioId = dto.UsuarioId,
                 EnderecoId = enderecoFisicoId,
-                Apelido = dto.Apelido,
+                Apelido = dto.Apelido.Trim(),
                 Padrao = dto.Padrao,
+                EhEntrega = dto.EhEntrega,
+                EhCobranca = dto.EhCobranca,
                 Ativo = true 
             };
 
@@ -238,7 +315,7 @@ namespace glaciar.Application.Services.Enderecos
         private async Task<UsuarioEndereco> ObterVinculoValidadoAsync(int usuarioEnderecoId)
         {
             var vinculo = await _usuarioEnderecoRepository.GetByIdAsync(usuarioEnderecoId);
-            if (vinculo == null)
+            if (vinculo == null || !vinculo.Ativo)
                 throw new DomainValidationException("Vínculo de endereço não encontrado.");
                 
             return vinculo;
@@ -257,15 +334,18 @@ namespace glaciar.Application.Services.Enderecos
             }
         }
 
-        private void AtualizarDadosFisicosDaRua(Endereco endereco, EnderecoUpdateDTO dto)
+        private static void AtualizarDadosFisicosDaRua(Endereco endereco, EnderecoUpdateDTO dto)
         {
             endereco.Cep = dto.Cep;
-            endereco.Logradouro = dto.Logradouro;
-            endereco.Numero = dto.Numero;
-            endereco.Complemento = dto.Complemento;
-            endereco.Bairro = dto.Bairro;
-            endereco.Cidade = dto.Cidade;
+            endereco.TipoResidencia = dto.TipoResidencia.Trim();
+            endereco.TipoLogradouro = dto.TipoLogradouro.Trim();
+            endereco.Logradouro = dto.Logradouro.Trim();
+            endereco.Numero = dto.Numero.Trim();
+            endereco.Complemento = dto.Complemento?.Trim();
+            endereco.Bairro = dto.Bairro.Trim();
+            endereco.Cidade = dto.Cidade.Trim();
             endereco.Estado = dto.Estado;
+            endereco.Pais = dto.Pais.Trim();
         }
     }
 }

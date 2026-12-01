@@ -1,4 +1,6 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using glaciar.Domain.Entities.Catalogos;
 using glaciar.Domain.Entities.Clientes;
 using glaciar.Domain.Entities.Logisticas;
@@ -8,9 +10,16 @@ namespace glaciar.Infrastructure.Data
 {
     public class ApplicationDbContext : DbContext
     {
+        private bool _registrandoAuditoria;
+
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
         {
         }
+
+        /// <summary>
+        /// Identificador do usuário autenticado na requisição HTTP atual (preenchido pelo pipeline da API).
+        /// </summary>
+        public int? UsuarioResponsavelId { get; set; }
         
         // Catálogo
         public DbSet<Produto> Produtos { get; set; }
@@ -18,13 +27,14 @@ namespace glaciar.Infrastructure.Data
         public DbSet<Categoria> Categorias { get; set; }
         public DbSet<CategoriaProduto> CategoriasProdutos { get; set; }
         
-        // Clientes
+        // Clientes e Auditoria
         public DbSet<Usuario> Usuarios { get; set; }
         public DbSet<Endereco> Enderecos { get; set; }
         public DbSet<UsuarioEndereco> UsuariosEnderecos { get; set; }
         public DbSet<Cartao> Cartoes { get; set; }
         public DbSet<UsuarioCartao> UsuariosCartoes { get; set; }
         public DbSet<ChatbotFeedback> ChatbotFeedbacks { get; set; }
+        public DbSet<LogTransacao> LogsTransacoes { get; set; }
         
         // Logística
         public DbSet<Devolucao> Devolucoes { get; set; }

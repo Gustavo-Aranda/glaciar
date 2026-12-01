@@ -5,6 +5,7 @@ namespace glaciar.Application.DTOs.Vendas
     public class CheckoutCartaoNovoDTO
     {
         public string Numero { get; set; } = string.Empty;
+        public string NomeImpresso { get; set; } = string.Empty;
         public string Cvv { get; set; } = string.Empty;
         public BandeiraCartao Bandeira { get; set; }
         public int MesValidade { get; set; }

@@ -14,6 +14,14 @@ namespace glaciar.Domain.Entities.Clientes
         public string Cep { get; set; } = null!;
 
         [Required]
+        [MaxLength(30)]
+        public string TipoResidencia { get; set; } = "Casa";
+
+        [Required]
+        [MaxLength(30)]
+        public string TipoLogradouro { get; set; } = "Rua";
+
+        [Required]
         [MaxLength(100)]
         public string Logradouro { get; set; } = null!;
 
@@ -34,6 +42,10 @@ namespace glaciar.Domain.Entities.Clientes
 
         [Required]
         public Estados Estado { get; set; }
+
+        [Required]
+        [MaxLength(60)]
+        public string Pais { get; set; } = "Brasil";
 
         public ICollection<UsuarioEndereco> UsuariosVinculados { get; set; } = new List<UsuarioEndereco>();
         public ICollection<Pedido> Pedidos { get; set; } = new List<Pedido>();

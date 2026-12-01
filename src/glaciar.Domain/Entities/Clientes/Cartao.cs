@@ -13,6 +13,10 @@ namespace glaciar.Domain.Entities.Clientes
         public string UltimosDigitos { get; set; } = null!;
 
         [Required]
+        [MaxLength(100)]
+        public string NomeImpresso { get; set; } = null!;
+
+        [Required]
         public BandeiraCartao Bandeira { get; set; }
 
         [Required]

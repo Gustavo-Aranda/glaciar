@@ -18,7 +18,10 @@ namespace glaciar.Application.Mappings
             Sobrenome = usuario.Sobrenome,
             Cpf = usuario.Cpf,
             Email = usuario.Email,
+            TipoTelefone = usuario.TipoTelefone,
             Telefone = usuario.Telefone,
+            Genero = usuario.Genero,
+            DataNascimento = usuario.DataNascimento,
             TipoUsuario = usuario.TipoUsuario,
             Ativo = usuario.Ativo,
             CreatedAt = usuario.DataCadastro
@@ -28,12 +31,15 @@ namespace glaciar.Application.Mappings
         {
             Id = endereco.Id,
             Cep = endereco.Cep,
+            TipoResidencia = endereco.TipoResidencia,
+            TipoLogradouro = endereco.TipoLogradouro,
             Logradouro = endereco.Logradouro,
             Numero = endereco.Numero,
             Complemento = endereco.Complemento ?? string.Empty,
             Bairro = endereco.Bairro,
             Cidade = endereco.Cidade,
-            Estado = endereco.Estado
+            Estado = endereco.Estado,
+            Pais = endereco.Pais
         };
 
         public static UsuarioEnderecoResponseDTO ParaUsuarioEndereco(UsuarioEndereco vinculo) => new()
@@ -43,6 +49,8 @@ namespace glaciar.Application.Mappings
             EnderecoId = vinculo.EnderecoId,
             Apelido = vinculo.Apelido,
             Padrao = vinculo.Padrao,
+            EhEntrega = vinculo.EhEntrega,
+            EhCobranca = vinculo.EhCobranca,
             Ativo = vinculo.Ativo,
             Endereco = vinculo.Endereco == null ? null : ParaEndereco(vinculo.Endereco)
         };
@@ -52,6 +60,7 @@ namespace glaciar.Application.Mappings
             Id = vinculo.Id,
             CartaoId = vinculo.CartaoId,
             UltimosDigitos = vinculo.Cartao?.UltimosDigitos ?? string.Empty,
+            NomeImpresso = vinculo.Cartao?.NomeImpresso ?? string.Empty,
             Bandeira = vinculo.Cartao?.Bandeira ?? default,
             MesValidade = vinculo.Cartao?.MesValidade ?? 0,
             AnoValidade = vinculo.Cartao?.AnoValidade ?? 0,

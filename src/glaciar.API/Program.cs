@@ -131,6 +131,23 @@ app.UseHttpsRedirection();
 app.UseCors("PermitirFrontend");
 app.UseRateLimiter();
 
+// Propaga o identificador do usuário responsável da requisição para o log de auditoria (RNF0012)
+app.Use(async (context, next) =>
+{
+    if (context.Request.Headers.TryGetValue("X-Usuario-Id", out var idStr) &&
+        int.TryParse(idStr, out var usuarioId) &&
+        usuarioId > 0)
+    {
+        var dbContext = context.RequestServices.GetService<ApplicationDbContext>();
+        if (dbContext != null)
+        {
+            dbContext.UsuarioResponsavelId = usuarioId;
+        }
+    }
+
+    await next();
+});
+
 app.UseAuthorization();
 app.MapControllers();
 

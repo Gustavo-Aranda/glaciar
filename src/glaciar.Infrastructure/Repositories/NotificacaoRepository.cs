@@ -31,9 +31,19 @@ namespace glaciar.Infrastructure.Repositories
 
         public async Task MarcarComoLidaAsync(int usuarioId, int notificacaoId)
         {
-            await _context.Notificacoes
+            var afetadas = await _context.Notificacoes
                 .Where(n => n.Id == notificacaoId && n.UsuarioId == usuarioId)
                 .ExecuteUpdateAsync(s => s.SetProperty(n => n.Lida, true));
+
+            if (afetadas > 0)
+            {
+                await _context.RegistrarLogDiretoAsync(
+                    nameof(Notificacao),
+                    notificacaoId.ToString(),
+                    "Alteracao",
+                    new { Lida = new { Antes = false, Depois = true } },
+                    usuarioId);
+            }
         }
     }
 }

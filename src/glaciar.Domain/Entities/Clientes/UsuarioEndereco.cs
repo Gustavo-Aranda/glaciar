@@ -25,6 +25,12 @@ namespace glaciar.Domain.Entities.Clientes
         public bool Padrao { get; set; }
 
         [Required]
+        public bool EhEntrega { get; set; } = true;
+
+        [Required]
+        public bool EhCobranca { get; set; } = true;
+
+        [Required]
         public bool Ativo { get; set; }
     }
 }

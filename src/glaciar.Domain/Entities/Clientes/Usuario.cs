@@ -31,6 +31,17 @@ namespace glaciar.Domain.Entities.Clientes
         public string Telefone { get; set; } = null!;
 
         [Required]
+        [MaxLength(20)]
+        public string TipoTelefone { get; set; } = "Celular";
+
+        [Required]
+        [MaxLength(30)]
+        public string Genero { get; set; } = null!;
+
+        [Required]
+        public DateOnly DataNascimento { get; set; }
+
+        [Required]
         [MaxLength(255)]
         public string SenhaHash { get; set; } = null!;
 

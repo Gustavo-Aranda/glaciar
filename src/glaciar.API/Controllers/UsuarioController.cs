@@ -41,13 +41,7 @@ namespace glaciar.API.Controllers
         {
             try
             {
-                var dtoPadrao = new UsuarioCreateDTO
-                {
-                    Nome = dto.Nome, Sobrenome = dto.Sobrenome, Cpf = dto.Cpf,
-                    Email = dto.Email, Telefone = dto.Telefone, Senha = dto.Senha
-                };
-
-                var novoUsuario = await _usuarioService.CreateUsuarioAsync(dtoPadrao, dto.TipoUsuario);
+                var novoUsuario = await _usuarioService.CreateUsuarioAsync(dto, dto.TipoUsuario);
                 return CreatedAtAction(nameof(GetById), new { id = novoUsuario.Id }, novoUsuario);
             }
             catch (DomainValidationException ex)

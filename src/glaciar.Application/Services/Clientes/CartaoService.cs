@@ -19,10 +19,11 @@ namespace glaciar.Application.Services.Clientes
             _usuarioRepository = usuarioRepository;
         }
 
-        public void ValidarCartao(string numero, string cvv, Domain.Entities.Clientes.Enum.BandeiraCartao bandeira, int mesValidade, int anoValidade)
+        public void ValidarCartao(string numero, string nomeImpresso, string cvv, Domain.Entities.Clientes.Enum.BandeiraCartao bandeira, int mesValidade, int anoValidade)
         {
             var numeroNormalizado = NormalizarNumero(numero);
             ValidarNumero(numeroNormalizado);
+            ValidarNomeImpresso(nomeImpresso);
             ValidarCvv(cvv);
             ValidarBandeira(bandeira);
             ValidarValidade(mesValidade, anoValidade);
@@ -31,7 +32,7 @@ namespace glaciar.Application.Services.Clientes
         public async Task<UsuarioCartao> CreateAsync(CartaoCreateDTO dto)
         {
             await ValidarUsuarioAsync(dto.UsuarioId);
-            ValidarCartao(dto.Numero, dto.Cvv, dto.Bandeira, dto.MesValidade, dto.AnoValidade);
+            ValidarCartao(dto.Numero, dto.NomeImpresso, dto.Cvv, dto.Bandeira, dto.MesValidade, dto.AnoValidade);
             var numero = NormalizarNumero(dto.Numero);
 
             if (dto.Padrao)
@@ -42,6 +43,7 @@ namespace glaciar.Application.Services.Clientes
             var cartao = new Cartao
             {
                 UltimosDigitos = numero[^4..],
+                NomeImpresso = NormalizarNomeImpresso(dto.NomeImpresso),
                 Bandeira = dto.Bandeira,
                 MesValidade = dto.MesValidade,
                 AnoValidade = dto.AnoValidade
@@ -74,6 +76,7 @@ namespace glaciar.Application.Services.Clientes
         public async Task<UsuarioCartao> UpdateAsync(int usuarioId, int usuarioCartaoId, CartaoUpdateDTO dto)
         {
             var vinculo = await ObterVinculoAsync(usuarioId, usuarioCartaoId);
+            ValidarNomeImpresso(dto.NomeImpresso);
             ValidarBandeira(dto.Bandeira);
             ValidarValidade(dto.MesValidade, dto.AnoValidade);
 
@@ -82,6 +85,7 @@ namespace glaciar.Application.Services.Clientes
                 await _cartaoRepository.RemoverPadraoDoUsuarioAsync(usuarioId);
             }
 
+            vinculo.Cartao.NomeImpresso = NormalizarNomeImpresso(dto.NomeImpresso);
             vinculo.Cartao.Bandeira = dto.Bandeira;
             vinculo.Cartao.MesValidade = dto.MesValidade;
             vinculo.Cartao.AnoValidade = dto.AnoValidade;
@@ -131,6 +135,18 @@ namespace glaciar.Application.Services.Clientes
                 throw new DomainValidationException("O número do cartão é inválido.");
             }
         }
+
+        private static void ValidarNomeImpresso(string nomeImpresso)
+        {
+            var normalizado = (nomeImpresso ?? string.Empty).Trim();
+            if (string.IsNullOrWhiteSpace(normalizado) || normalizado.Length < 2 || normalizado.Length > 100)
+            {
+                throw new DomainValidationException("O nome impresso no cartão é obrigatório (2 a 100 caracteres).");
+            }
+        }
+
+        private static string NormalizarNomeImpresso(string nomeImpresso) =>
+            (nomeImpresso ?? string.Empty).Trim().ToUpperInvariant();
 
         private static void ValidarCvv(string cvv)
         {

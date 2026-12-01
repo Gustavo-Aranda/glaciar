@@ -41,6 +41,12 @@ namespace glaciar.Infrastructure.Repositories
                     rastreado.Entity.Quantidade = Math.Max(0, rastreado.Entity.Quantidade - quantidade);
                     rastreado.Property(e => e.Quantidade).IsModified = false;
                 }
+
+                await _context.RegistrarLogDiretoAsync(
+                    nameof(Estoque),
+                    estoqueId.ToString(),
+                    "Alteracao",
+                    new { Acao = "BaixaEstoque", Quantidade = -quantidade });
             }
 
             return linhasAfetadas == 1;
@@ -51,7 +57,7 @@ namespace glaciar.Infrastructure.Repositories
             if (quantidade <= 0) return;
 
             var agora = DateTime.UtcNow;
-            await _context.Estoques
+            var linhasAfetadas = await _context.Estoques
                 .Where(e => e.Id == estoqueId)
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(e => e.Quantidade, e => e.Quantidade + quantidade)
@@ -63,6 +69,15 @@ namespace glaciar.Infrastructure.Repositories
             {
                 rastreado.Entity.Quantidade += quantidade;
                 rastreado.Property(e => e.Quantidade).IsModified = false;
+            }
+
+            if (linhasAfetadas > 0)
+            {
+                await _context.RegistrarLogDiretoAsync(
+                    nameof(Estoque),
+                    estoqueId.ToString(),
+                    "Alteracao",
+                    new { Acao = "ReposicaoEstoque", Quantidade = +quantidade });
             }
         }
     }

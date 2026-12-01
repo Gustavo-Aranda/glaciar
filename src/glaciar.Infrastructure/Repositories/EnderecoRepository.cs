@@ -19,10 +19,19 @@ namespace glaciar.Infrastructure.Repositories
             return await _context.Enderecos.FirstOrDefaultAsync(e => e.Id == id);
         }
 
-        public async Task<Endereco?> BuscarPorCepENumeroAsync(string cep, string numero)
+        public async Task<Endereco?> BuscarPorCepENumeroAsync(string cep, string numero, string? complemento = null, string? tipoResidencia = null)
         {
-            return await _context.Enderecos
-                .FirstOrDefaultAsync(e => e.Cep == cep && e.Numero == numero);
+            var comp = (complemento ?? string.Empty).Trim();
+            var query = _context.Enderecos
+                .Where(e => e.Cep == cep && e.Numero == numero && (e.Complemento ?? string.Empty) == comp);
+
+            if (!string.IsNullOrWhiteSpace(tipoResidencia))
+            {
+                var tipo = tipoResidencia.Trim();
+                query = query.Where(e => e.TipoResidencia == tipo);
+            }
+
+            return await query.FirstOrDefaultAsync();
         }
 
         public async Task AddAsync(Endereco endereco)
