@@ -11,15 +11,6 @@ function preencherFormularioBase(opcoes = {}) {
   cy.get('#telefone').type(opcoes.telefone || '11987654321');
   cy.get('#senha').type(opcoes.senha || 'Senha123!');
   cy.get('#confirmar-senha').type(opcoes.confirmarSenha ?? opcoes.senha ?? 'Senha123!');
-
-  cy.get('#res-cep').type(opcoes.cep || '08780911');
-  cy.get('#res-tipo-residencia').select(opcoes.tipoResidencia || 'Casa');
-  cy.get('#res-tipo-logradouro').select(opcoes.tipoLogradouro || 'Avenida');
-  cy.get('#res-logradouro').type(opcoes.logradouro || 'Vereador Narciso Yague Guimaraes');
-  cy.get('#res-numero').type(opcoes.numero || '1001');
-  cy.get('#res-bairro').type(opcoes.bairro || 'Centro Civico');
-  cy.get('#res-cidade').type(opcoes.cidade || 'Mogi das Cruzes');
-  cy.get('#res-estado').select(opcoes.estado || 'SP');
 }
 
 describe('Cadastrar Cliente (C)', () => {
@@ -97,7 +88,7 @@ describe('Cadastrar Cliente (C)', () => {
       if (interception.response?.body?.id) {
         usuariosCriados.push(interception.response.body.id);
       }
-      expect(interception.request.body).to.deep.include({
+      expect(interception.request.body).to.deep.equal({
         nome: 'Maria',
         sobrenome: 'Da Silva',
         cpf: cpfNovo,
@@ -108,14 +99,6 @@ describe('Cadastrar Cliente (C)', () => {
         dataNascimento: '1995-05-15',
         senha: 'Senha123!',
         confirmacaoSenha: 'Senha123!'
-      });
-      expect(interception.request.body.enderecoResidencial).to.include({
-        cep: '08780911',
-        tipoResidencia: 'Casa',
-        tipoLogradouro: 'Avenida',
-        ehEntrega: true,
-        ehCobranca: true,
-        pais: 'Brasil'
       });
       expect(interception.response.statusCode).to.eq(201);
       const novoId = interception.response.body.id;

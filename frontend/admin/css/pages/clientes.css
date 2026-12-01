@@ -272,17 +272,33 @@
     margin-bottom: 0.3rem;
 }
 
-.input-group input {
+.input-group input,
+.input-group select {
     width: 100%;
     box-sizing: border-box;
-    padding: 0.8rem;
+    height: 44px;
+    padding: 0 0.85rem;
     border: 1px solid var(--borda-cinza);
     border-radius: 4px;
     font-family: inherit;
     font-size: 0.95rem;
+    color: var(--cinza-rocha);
+    background-color: var(--branco);
+    transition: border-color 0.2s;
 }
 
-.input-group input:focus {
+.input-group select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 2.35rem;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='%23334155' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.8rem center;
+}
+
+.input-group input:focus,
+.input-group select:focus {
     outline: none;
     border-color: var(--azul-gelo);
 }

@@ -41,22 +41,13 @@ describe('Cadastrar Cliente (A)', () => {
     cy.get('#senha').type('Senha123!');
     cy.get('#confirmar-senha').type('Senha123!');
 
-    cy.get('#admin-cep').type('08780911');
-    cy.get('#admin-tipo-residencia').select('Casa');
-    cy.get('#admin-tipo-logradouro').select('Rua');
-    cy.get('#admin-logradouro').type('Jose Bonifacio');
-    cy.get('#admin-numero').type('120');
-    cy.get('#admin-bairro').type('Centro');
-    cy.get('#admin-cidade').type('Mogi das Cruzes');
-    cy.get('#admin-estado').select('SP');
-
     cy.get('#form-criar-cliente').submit();
 
     cy.wait('@registrarClienteAdmin').then((interception) => {
       if (interception.response?.body?.id) {
         usuariosCriados.push(interception.response.body.id);
       }
-      expect(interception.request.body).to.deep.include({
+      expect(interception.request.body).to.deep.equal({
         nome: 'Maria',
         sobrenome: 'Da Silva',
         cpf,

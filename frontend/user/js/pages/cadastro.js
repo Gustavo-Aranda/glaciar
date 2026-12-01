@@ -1,36 +1,15 @@
-const UFS_BRASIL = [
-    'AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG',
-    'PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'
-];
-
 document.addEventListener("DOMContentLoaded", () => {
     const formCadastro = document.getElementById("form-registrar-cliente");
     const campoCpf = document.getElementById("cpf");
     const campoTelefone = document.getElementById("telefone");
-    const chkEntrega = document.getElementById("usar-como-entrega");
-    const chkCobranca = document.getElementById("usar-como-cobranca");
 
     if (!formCadastro) return;
-
-    renderizarCamposEndereco("bloco-endereco-residencial", "res");
-    renderizarCamposEndereco("bloco-endereco-entrega", "ent");
-    renderizarCamposEndereco("bloco-endereco-cobranca", "cob");
 
     campoCpf?.addEventListener("input", aplicarMascaraCPF);
     campoTelefone?.addEventListener("input", aplicarMascaraTelefone);
 
-    chkEntrega?.addEventListener("change", () => {
-        document.getElementById("secao-endereco-entrega")?.classList.toggle("hidden", chkEntrega.checked);
-    });
-    chkCobranca?.addEventListener("change", () => {
-        document.getElementById("secao-endereco-cobranca")?.classList.toggle("hidden", chkCobranca.checked);
-    });
-
     formCadastro.addEventListener("submit", async (event) => {
         event.preventDefault();
-
-        const usarComoEntrega = Boolean(chkEntrega?.checked);
-        const usarComoCobranca = Boolean(chkCobranca?.checked);
 
         const dadosCliente = {
             nome: capitalizarNome(obterValor("nome")),
@@ -42,16 +21,13 @@ document.addEventListener("DOMContentLoaded", () => {
             genero: obterValor("genero"),
             dataNascimento: obterValor("data-nascimento"),
             senha: obterValor("senha", false),
-            confirmacaoSenha: obterValor("confirmar-senha", false),
-            enderecoResidencial: coletarBlocoEndereco("res", "Residencial", true, usarComoEntrega, usarComoCobranca),
-            enderecoEntrega: usarComoEntrega ? null : coletarBlocoEndereco("ent", "Entrega", false, true, false),
-            enderecoCobranca: usarComoCobranca ? null : coletarBlocoEndereco("cob", "Cobrança", false, false, true)
+            confirmacaoSenha: obterValor("confirmar-senha", false)
         };
 
         if (!dadosCliente.nome || !dadosCliente.sobrenome || !dadosCliente.email ||
             !dadosCliente.tipoTelefone || !dadosCliente.telefone || !dadosCliente.genero ||
             !dadosCliente.dataNascimento || !dadosCliente.senha || !dadosCliente.confirmacaoSenha) {
-            mostrarMensagem("Preencha todos os campos pessoais obrigatórios.", "erro");
+            mostrarMensagem("Preencha todos os campos obrigatórios.", "erro");
             return;
         }
 
@@ -81,33 +57,6 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        const erroEndResidencial = validarBlocoEndereco(dadosCliente.enderecoResidencial, "endereço residencial");
-        if (erroEndResidencial) {
-            mostrarMensagem(erroEndResidencial, "erro");
-            return;
-        }
-
-        if (!usarComoEntrega) {
-            const erroEntrega = validarBlocoEndereco(dadosCliente.enderecoEntrega, "endereço de entrega");
-            if (erroEntrega) {
-                mostrarMensagem(erroEntrega, "erro");
-                return;
-            }
-        }
-
-        if (!usarComoCobranca) {
-            const erroCobranca = validarBlocoEndereco(dadosCliente.enderecoCobranca, "endereço de cobrança");
-            if (erroCobranca) {
-                mostrarMensagem(erroCobranca, "erro");
-                return;
-            }
-        }
-
-        // Se o endereço residencial não acumular entrega nem cobrança (ambos desmarcados), mantém EhCobranca/EhEntrega coerentes:
-        if (!usarComoEntrega && !usarComoCobranca) {
-            dadosCliente.enderecoResidencial.ehCobranca = true;
-        }
-
         definirEstadoEnvio(true);
 
         try {
@@ -133,108 +82,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 });
-
-function renderizarCamposEndereco(containerId, prefixo) {
-    const container = document.getElementById(containerId);
-    if (!container) return;
-
-    const opcoesUf = UFS_BRASIL.map(uf => `<option value="${uf}">${uf}</option>`).join("");
-    container.innerHTML = `
-        <div class="cadastro-row">
-            <div class="input-group">
-                <label for="${prefixo}-cep">CEP *</label>
-                <input type="text" id="${prefixo}-cep" inputmode="numeric" maxlength="9" placeholder="00000-000">
-            </div>
-            <div class="input-group">
-                <label for="${prefixo}-tipo-residencia">Tipo de Residência *</label>
-                <select id="${prefixo}-tipo-residencia">
-                    <option value="Casa" selected>Casa</option>
-                    <option value="Apartamento">Apartamento</option>
-                    <option value="Condomínio">Condomínio</option>
-                    <option value="Comercial">Comercial</option>
-                </select>
-            </div>
-        </div>
-        <div class="cadastro-row">
-            <div class="input-group">
-                <label for="${prefixo}-tipo-logradouro">Tipo de Logradouro *</label>
-                <select id="${prefixo}-tipo-logradouro">
-                    <option value="Rua" selected>Rua</option>
-                    <option value="Avenida">Avenida</option>
-                    <option value="Alameda">Alameda</option>
-                    <option value="Travessa">Travessa</option>
-                    <option value="Estrada">Estrada</option>
-                </select>
-            </div>
-            <div class="input-group">
-                <label for="${prefixo}-logradouro">Logradouro *</label>
-                <input type="text" id="${prefixo}-logradouro" maxlength="100">
-            </div>
-        </div>
-        <div class="cadastro-row">
-            <div class="input-group">
-                <label for="${prefixo}-numero">Número *</label>
-                <input type="text" id="${prefixo}-numero" maxlength="10">
-            </div>
-            <div class="input-group">
-                <label for="${prefixo}-complemento">Complemento / Observações</label>
-                <input type="text" id="${prefixo}-complemento" maxlength="100">
-            </div>
-        </div>
-        <div class="cadastro-row">
-            <div class="input-group">
-                <label for="${prefixo}-bairro">Bairro *</label>
-                <input type="text" id="${prefixo}-bairro" maxlength="100">
-            </div>
-            <div class="input-group">
-                <label for="${prefixo}-cidade">Cidade *</label>
-                <input type="text" id="${prefixo}-cidade" maxlength="100">
-            </div>
-        </div>
-        <div class="cadastro-row">
-            <div class="input-group">
-                <label for="${prefixo}-estado">Estado *</label>
-                <select id="${prefixo}-estado">
-                    <option value="">Selecione...</option>
-                    ${opcoesUf}
-                </select>
-            </div>
-            <div class="input-group">
-                <label for="${prefixo}-pais">País *</label>
-                <input type="text" id="${prefixo}-pais" maxlength="60" value="Brasil">
-            </div>
-        </div>
-    `;
-
-    document.getElementById(`${prefixo}-cep`)?.addEventListener("input", aplicarMascaraCEP);
-}
-
-function coletarBlocoEndereco(prefixo, apelido, padrao, ehEntrega, ehCobranca) {
-    return {
-        apelido,
-        padrao,
-        ehEntrega,
-        ehCobranca,
-        cep: obterValor(`${prefixo}-cep`).replace(/\D/g, ""),
-        tipoResidencia: obterValor(`${prefixo}-tipo-residencia`),
-        tipoLogradouro: obterValor(`${prefixo}-tipo-logradouro`),
-        logradouro: obterValor(`${prefixo}-logradouro`),
-        numero: obterValor(`${prefixo}-numero`),
-        complemento: obterValor(`${prefixo}-complemento`),
-        bairro: obterValor(`${prefixo}-bairro`),
-        cidade: obterValor(`${prefixo}-cidade`),
-        estado: obterValor(`${prefixo}-estado`),
-        pais: obterValor(`${prefixo}-pais`)
-    };
-}
-
-function validarBlocoEndereco(end, rotulo) {
-    if (!end || end.cep.length !== 8) return `Informe um CEP válido (8 dígitos) no ${rotulo}.`;
-    if (!end.tipoResidencia || !end.tipoLogradouro || !end.logradouro || !end.numero || !end.bairro || !end.cidade || !end.estado || !end.pais) {
-        return `Preencha todos os campos obrigatórios do ${rotulo}.`;
-    }
-    return null;
-}
 
 function validarSenha(senha, confirmacao) {
     if (senha !== confirmacao) {
@@ -289,11 +136,6 @@ function aplicarMascaraCPF(event) {
         .replace(/(\d{3})(\d)/, "$1.$2")
         .replace(/(\d{3})(\d)/, "$1.$2")
         .replace(/(\d{3})(\d{1,2})$/, "$1-$2");
-}
-
-function aplicarMascaraCEP(event) {
-    const cep = event.target.value.replace(/\D/g, "").slice(0, 8);
-    event.target.value = cep.length > 5 ? `${cep.slice(0, 5)}-${cep.slice(5)}` : cep;
 }
 
 function aplicarMascaraTelefone(event) {

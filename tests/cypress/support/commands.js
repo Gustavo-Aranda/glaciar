@@ -131,28 +131,6 @@ Cypress.Commands.add('criarClienteTesteReal', (overrides = {}) => {
   const cpf = overrides.cpf || gerarCpfValido();
   const email = overrides.email || gerarEmailUnico('cli');
   const senha = overrides.senha || 'Senha123!';
-  const ehAdmin = overrides.tipoUsuario === 1 || overrides.tipoUsuario === 'ADM';
-
-  const enderecoPadrao = overrides.enderecoResidencial !== undefined
-    ? overrides.enderecoResidencial
-    : ehAdmin
-      ? null
-      : {
-          cep: '08780911',
-          tipoResidencia: 'Casa',
-          tipoLogradouro: 'Avenida',
-          logradouro: 'Vereador Narciso Yague Guimarães',
-          numero: String(Date.now()).slice(-4),
-          complemento: 'Bloco QA',
-          bairro: 'Centro Cívico',
-          cidade: 'Mogi das Cruzes',
-          estado: 'SP',
-          pais: 'Brasil',
-          apelido: 'Residencial',
-          padrao: true,
-          ehEntrega: true,
-          ehCobranca: true
-        };
 
   const payload = {
     nome: overrides.nome || 'Cliente',
@@ -165,7 +143,6 @@ Cypress.Commands.add('criarClienteTesteReal', (overrides = {}) => {
     dataNascimento: overrides.dataNascimento || '1995-05-15',
     senha,
     confirmacaoSenha: overrides.confirmacaoSenha || senha,
-    enderecoResidencial: enderecoPadrao,
     ...(overrides.tipoUsuario !== undefined ? { tipoUsuario: overrides.tipoUsuario } : {})
   };
 

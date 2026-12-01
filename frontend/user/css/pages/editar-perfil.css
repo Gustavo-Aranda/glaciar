@@ -51,17 +51,33 @@
     margin-bottom: 0.5rem;
 }
 
-.input-group input {
-    padding: 1rem;
+.input-group input,
+.input-group select {
+    width: 100%;
+    box-sizing: border-box;
+    height: 52px;
+    padding: 0 1rem;
     border: 1px solid #ccc;
     border-radius: 4px;
     font-family: inherit;
     font-size: 1rem;
+    color: var(--cinza-rocha, #222);
     background-color: #fff;
     transition: border-color 0.2s;
 }
 
-.input-group input:focus {
+.input-group select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 2.5rem;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23333' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.9rem center;
+}
+
+.input-group input:focus,
+.input-group select:focus {
     outline: none;
     border-color: #000;
 }

@@ -1,5 +1,3 @@
-using glaciar.Application.DTOs.Enderecos;
-
 namespace glaciar.Application.DTOs.Clientes
 {
     public class UsuarioCreateDTO
@@ -14,9 +12,5 @@ namespace glaciar.Application.DTOs.Clientes
         public DateOnly? DataNascimento { get; set; }
         public string Senha { get; set; } = string.Empty;
         public string ConfirmacaoSenha { get; set; } = string.Empty;
-
-        public EnderecoCreateDTO? EnderecoResidencial { get; set; }
-        public EnderecoCreateDTO? EnderecoEntrega { get; set; }
-        public EnderecoCreateDTO? EnderecoCobranca { get; set; }
     }
 }

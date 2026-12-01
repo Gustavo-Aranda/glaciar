@@ -345,11 +345,22 @@
     background: var(--branco);
     border: 1px solid var(--borda-cinza);
     border-radius: 4px;
+    box-sizing: border-box;
     color: var(--cinza-rocha);
     font: inherit;
-    min-height: 42px;
-    padding: 0.65rem 0.75rem;
+    height: 44px;
+    padding: 0 0.75rem;
     width: 100%;
+}
+
+.address-field select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 2.25rem;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='%23334155' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
 }
 
 .address-field input:focus,

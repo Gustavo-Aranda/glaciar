@@ -129,20 +129,4 @@ describe('CRUD de Endereços (C/A) - API', () => {
       expect(resposta.body.erro).to.contain('CEP');
     });
   });
-
-  it('impede remover o único endereço de entrega/cobrança do cliente (RN0021 / RN0022)', () => {
-    cy.request('GET', `${apiUrl}/enderecos/cliente/${usuarioId}`).then(lista => {
-      expect(lista.body).to.have.length(1);
-      const unicoId = lista.body[0].id || lista.body[0].Id;
-
-      cy.request({
-        method: 'DELETE',
-        url: `${apiUrl}/enderecos/${unicoId}`,
-        failOnStatusCode: false
-      }).then(res => {
-        expect(res.status).to.eq(400);
-        expect(res.body.erro).to.match(/entrega|cobrança/i);
-      });
-    });
-  });
 });

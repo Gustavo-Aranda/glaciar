@@ -6,19 +6,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const btnCancel = document.getElementById('btn-cancelar-modal');
     const campoCpf = document.getElementById('cpf');
     const campoTelefone = document.getElementById('telefone');
-    const campoCep = document.getElementById('admin-cep');
-    const selectTipoUsuario = document.getElementById('tipoUsuario');
 
     if (modal) {
-        const sincronizarVisibilidadeEndereco = () => {
-            const ehAdmin = selectTipoUsuario?.value === '1';
-            document.getElementById('admin-bloco-endereco')?.classList.toggle('hidden', ehAdmin);
-        };
-
-        const openModal = () => {
-            modal.classList.remove('hidden');
-            sincronizarVisibilidadeEndereco();
-        };
+        const openModal = () => modal.classList.remove('hidden');
         const closeModal = () => modal.classList.add('hidden');
 
         if (btnOpen) btnOpen.addEventListener('click', openModal);
@@ -26,8 +16,6 @@ document.addEventListener("DOMContentLoaded", () => {
         if (btnCancel) btnCancel.addEventListener('click', closeModal);
         if (campoCpf) campoCpf.addEventListener('input', atualizarMascaraCpf);
         if (campoTelefone) campoTelefone.addEventListener('input', atualizarMascaraTelefone);
-        if (campoCep) campoCep.addEventListener('input', atualizarMascaraCep);
-        if (selectTipoUsuario) selectTipoUsuario.addEventListener('change', sincronizarVisibilidadeEndereco);
         modal.addEventListener('click', (event) => {
             if (event.target === modal) {
                 closeModal();
@@ -86,34 +74,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     return;
                 }
 
-                let enderecoResidencial = null;
-                if (tipoUsuario === 0) {
-                    enderecoResidencial = {
-                        apelido: 'Residencial',
-                        padrao: true,
-                        ehEntrega: true,
-                        ehCobranca: true,
-                        cep: obterValorCampo('admin-cep').replace(/\D/g, ''),
-                        tipoResidencia: obterValorCampo('admin-tipo-residencia'),
-                        tipoLogradouro: obterValorCampo('admin-tipo-logradouro'),
-                        logradouro: obterValorCampo('admin-logradouro'),
-                        numero: obterValorCampo('admin-numero'),
-                        complemento: obterValorCampo('admin-complemento'),
-                        bairro: obterValorCampo('admin-bairro'),
-                        cidade: obterValorCampo('admin-cidade'),
-                        estado: obterValorCampo('admin-estado'),
-                        pais: obterValorCampo('admin-pais') || 'Brasil'
-                    };
-
-                    if (enderecoResidencial.cep.length !== 8 || !enderecoResidencial.tipoResidencia ||
-                        !enderecoResidencial.tipoLogradouro || !enderecoResidencial.logradouro ||
-                        !enderecoResidencial.numero || !enderecoResidencial.bairro ||
-                        !enderecoResidencial.cidade || !enderecoResidencial.estado || !enderecoResidencial.pais) {
-                        mostrarNotificacao('Preencha todos os dados obrigatórios do endereço residencial.');
-                        return;
-                    }
-                }
-
                 const dadosAdmin = {
                     nome,
                     sobrenome,
@@ -125,8 +85,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     dataNascimento,
                     senha,
                     confirmacaoSenha,
-                    tipoUsuario,
-                    enderecoResidencial
+                    tipoUsuario
                 };
 
                 const adminLogado = obterIdAdminLogado();
@@ -143,7 +102,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     if (resposta.ok) {
                         form.reset();
-                        sincronizarVisibilidadeEndereco();
                         closeModal();
                         mostrarResultado('Conta criada', 'O cliente foi cadastrado com sucesso.', 'sucesso');
                         if (typeof carregarClientes === 'function') carregarClientes();
@@ -197,11 +155,6 @@ function atualizarMascaraCpf(event) {
         .replace(/(\d{3})(\d)/, '$1.$2')
         .replace(/(\d{3})(\d)/, '$1.$2')
         .replace(/(\d{3})(\d{1,2})$/, '$1-$2');
-}
-
-function atualizarMascaraCep(event) {
-    const cep = event.target.value.replace(/\D/g, '').slice(0, 8);
-    event.target.value = cep.length > 5 ? `${cep.slice(0, 5)}-${cep.slice(5)}` : cep;
 }
 
 function atualizarMascaraTelefone(event) {

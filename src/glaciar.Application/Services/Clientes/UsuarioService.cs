@@ -1,5 +1,4 @@
 using glaciar.Application.DTOs.Clientes;
-using glaciar.Application.DTOs.Enderecos;
 using glaciar.Application.Interfaces.Services;
 using glaciar.Application.Mappings;
 using glaciar.Domain.Entities.Clientes;
@@ -17,19 +16,13 @@ namespace glaciar.Application.Services.Clientes
     {
         private readonly IUsuarioRepository _usuarioRepository;
         private readonly IPasswordHasher _hasher;
-        private readonly IEnderecoService _enderecoService;
-        private readonly IUnitOfWork _unitOfWork;
 
         public UsuarioService(
             IUsuarioRepository usuarioRepository,
-            IPasswordHasher hasher,
-            IEnderecoService enderecoService,
-            IUnitOfWork unitOfWork)
+            IPasswordHasher hasher)
         {
             _usuarioRepository = usuarioRepository;
             _hasher = hasher;
-            _enderecoService = enderecoService;
-            _unitOfWork = unitOfWork;
         }
 
         public async Task<UsuarioResponseDTO> CreateUsuarioAsync(UsuarioCreateDTO dto, TipoUsuario tipoUsuario = TipoUsuario.CLI)
@@ -46,7 +39,6 @@ namespace glaciar.Application.Services.Clientes
 
             await ValidarDadosCadastraisAsync(cpf, email);
             ValidarTelefone(telefone, dto.TipoTelefone);
-            ValidarEnderecosObrigatoriosCadastro(dto, tipoUsuario);
 
             var usuario = new Usuario
             {
@@ -62,20 +54,8 @@ namespace glaciar.Application.Services.Clientes
                 TipoUsuario = tipoUsuario
             };
 
-            await _unitOfWork.BeginTransactionAsync();
-            try
-            {
-                await _usuarioRepository.AddAsync(usuario);
-                await RegistrarEnderecosIniciaisAsync(usuario.Id, dto);
-                await _unitOfWork.CommitAsync();
-
-                return ClientesMapper.ParaUsuario(usuario);
-            }
-            catch
-            {
-                await _unitOfWork.RollbackAsync();
-                throw;
-            }
+            await _usuarioRepository.AddAsync(usuario);
+            return ClientesMapper.ParaUsuario(usuario);
         }
 
         public async Task<UsuarioResponseDTO> LoginAsync(UsuarioLoginDTO dto)
@@ -274,55 +254,6 @@ namespace glaciar.Application.Services.Clientes
             {
                 throw new DomainValidationException(
                     "A senha deve ter pelo menos 8 caracteres, incluindo letras maiúsculas, minúsculas e caracteres especiais.");
-            }
-        }
-
-        private static void ValidarEnderecosObrigatoriosCadastro(UsuarioCreateDTO dto, TipoUsuario tipoUsuario)
-        {
-            if (tipoUsuario != TipoUsuario.CLI) return;
-
-            if (dto.EnderecoResidencial == null)
-                throw new DomainValidationException("O endereço residencial é obrigatório para o cadastro do cliente.");
-
-            var temEntrega = dto.EnderecoResidencial.EhEntrega || dto.EnderecoEntrega != null;
-            if (!temEntrega)
-                throw new DomainValidationException("É obrigatório registrar ao menos um endereço de entrega.");
-
-            var temCobranca = dto.EnderecoResidencial.EhCobranca || dto.EnderecoCobranca != null;
-            if (!temCobranca)
-                throw new DomainValidationException("É obrigatório registrar ao menos um endereço de cobrança.");
-        }
-
-        private async Task RegistrarEnderecosIniciaisAsync(int usuarioId, UsuarioCreateDTO dto)
-        {
-            if (dto.EnderecoResidencial != null)
-            {
-                dto.EnderecoResidencial.UsuarioId = usuarioId;
-                dto.EnderecoResidencial.Padrao = true;
-                if (string.IsNullOrWhiteSpace(dto.EnderecoResidencial.Apelido))
-                    dto.EnderecoResidencial.Apelido = "Residencial";
-
-                await _enderecoService.CreateEnderecoAsync(dto.EnderecoResidencial);
-            }
-
-            if (dto.EnderecoEntrega != null)
-            {
-                dto.EnderecoEntrega.UsuarioId = usuarioId;
-                dto.EnderecoEntrega.EhEntrega = true;
-                if (string.IsNullOrWhiteSpace(dto.EnderecoEntrega.Apelido))
-                    dto.EnderecoEntrega.Apelido = "Entrega";
-
-                await _enderecoService.CreateEnderecoAsync(dto.EnderecoEntrega);
-            }
-
-            if (dto.EnderecoCobranca != null)
-            {
-                dto.EnderecoCobranca.UsuarioId = usuarioId;
-                dto.EnderecoCobranca.EhCobranca = true;
-                if (string.IsNullOrWhiteSpace(dto.EnderecoCobranca.Apelido))
-                    dto.EnderecoCobranca.Apelido = "Cobrança";
-
-                await _enderecoService.CreateEnderecoAsync(dto.EnderecoCobranca);
             }
         }
 

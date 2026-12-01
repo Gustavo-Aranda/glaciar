@@ -28,23 +28,7 @@ function montarClienteValido(cpf, email, senha = 'Senha123!') {
     genero: 'Feminino',
     dataNascimento: '1995-05-15',
     senha,
-    confirmacaoSenha: senha,
-    enderecoResidencial: {
-      cep: '08780911',
-      tipoResidencia: 'Casa',
-      tipoLogradouro: 'Avenida',
-      logradouro: 'Vereador Narciso Yague Guimarães',
-      numero: '1001',
-      complemento: 'Apto 12',
-      bairro: 'Centro Cívico',
-      cidade: 'Mogi das Cruzes',
-      estado: 'SP',
-      pais: 'Brasil',
-      apelido: 'Residencial',
-      padrao: true,
-      ehEntrega: true,
-      ehCobranca: true
-    }
+    confirmacaoSenha: senha
   };
 }
 

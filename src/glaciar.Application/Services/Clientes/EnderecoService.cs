@@ -75,7 +75,6 @@ namespace glaciar.Application.Services.Enderecos
                 dto.Apelido, dto.EhEntrega, dto.EhCobranca);
             var vinculo = await ObterVinculoValidadoAsync(dto.UsuarioEnderecoId);
 
-            await GarantirMinimoEnderecosClienteAsync(vinculo.UsuarioId, vinculo.Id, dto.EhEntrega, dto.EhCobranca);
             await AtualizarRegraDeEnderecoPadraoAsync(vinculo, dto.Padrao);
             
             vinculo.Apelido = dto.Apelido.Trim();
@@ -126,8 +125,6 @@ namespace glaciar.Application.Services.Enderecos
         public async Task DisableEnderecoAsync(int usuarioEnderecoId)
         {
             var vinculo = await ObterVinculoValidadoAsync(usuarioEnderecoId);
-
-            await GarantirMinimoEnderecosClienteAsync(vinculo.UsuarioId, vinculo.Id, manterEntrega: false, manterCobranca: false);
 
             vinculo.Padrao = false; 
             vinculo.Ativo = false;  
@@ -185,29 +182,6 @@ namespace glaciar.Application.Services.Enderecos
             var cliente = await _usuarioRepository.GetByIdAsync(usuarioId);
             if (cliente == null)
                 throw new DomainValidationException("O cliente informado não existe no sistema.");
-        }
-
-        private async Task GarantirMinimoEnderecosClienteAsync(
-            int usuarioId,
-            int vinculoAlvoId,
-            bool manterEntrega,
-            bool manterCobranca)
-        {
-            var cliente = await _usuarioRepository.GetByIdAsync(usuarioId);
-            if (cliente == null || cliente.TipoUsuario != TipoUsuario.CLI) return;
-
-            var outrosAtivos = (await _usuarioEnderecoRepository.GetAtivosByUsuarioIdAsync(usuarioId))
-                .Where(e => e.Id != vinculoAlvoId)
-                .ToList();
-
-            var teraEntrega = manterEntrega || outrosAtivos.Any(e => e.EhEntrega);
-            var teraCobranca = manterCobranca || outrosAtivos.Any(e => e.EhCobranca);
-
-            if (!teraEntrega)
-                throw new DomainValidationException("O cliente deve manter ao menos um endereço de entrega ativo.");
-
-            if (!teraCobranca)
-                throw new DomainValidationException("O cliente deve manter ao menos um endereço de cobrança ativo.");
         }
 
         private static void ValidarDadosEndereco(
