@@ -68,9 +68,11 @@ namespace glaciar.Domain.Entities.Vendas
         public bool ReservaExpirada(DateTime agora) =>
             Status == StatusPedido.EmAberto && ReservaExpiraEm.HasValue && ReservaExpiraEm.Value <= agora;
 
+        /// <summary>
+        /// Inicia ou renova o prazo de reserva temporária (15 minutos) a partir do último item incluído (RN0044).
+        /// </summary>
         public void IniciarOuManterReserva(DateTime agora)
         {
-            if (ReservaExpiraEm.HasValue && !CarrinhoExpiradoEm.HasValue) return;
             ReservaExpiraEm = agora + TempoReserva;
             CarrinhoExpiradoEm = null;
             UpdatedAt = agora;

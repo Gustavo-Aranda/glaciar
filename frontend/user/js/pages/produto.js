@@ -7,6 +7,8 @@ let currentProduct = null;
 let selectedColor = null;
 let selectedSize = null;
 let selectedEstoqueId = null;
+let selectedMaxStock = 0;
+let selectedQuantity = 1;
 
 // Map de cores (pode ser expandido conforme necessário)
 const colorMap = {
@@ -27,10 +29,49 @@ document.addEventListener("DOMContentLoaded", async () => {
         return;
     }
 
+    setupQuantityControls();
     await loadProductData(produtoId);
 
     document.getElementById('btn-add-to-bag').addEventListener('click', addToBag);
 });
+
+function setupQuantityControls() {
+    const btnMinus = document.getElementById('btn-qty-minus');
+    const btnPlus = document.getElementById('btn-qty-plus');
+    const qtyInput = document.getElementById('product-qty-input');
+
+    btnMinus?.addEventListener('click', () => setSelectedQuantity(selectedQuantity - 1));
+    btnPlus?.addEventListener('click', () => setSelectedQuantity(selectedQuantity + 1));
+    qtyInput?.addEventListener('change', () => {
+        const parsed = parseInt(qtyInput.value, 10);
+        setSelectedQuantity(Number.isNaN(parsed) ? 1 : parsed);
+    });
+}
+
+function setSelectedQuantity(value) {
+    const maxDisponivel = Math.max(selectedMaxStock, 0);
+    if (maxDisponivel <= 0) {
+        selectedQuantity = 1;
+    } else {
+        selectedQuantity = Math.min(Math.max(1, value), maxDisponivel);
+    }
+
+    const qtyInput = document.getElementById('product-qty-input');
+    const btnMinus = document.getElementById('btn-qty-minus');
+    const btnPlus = document.getElementById('btn-qty-plus');
+    const stockHint = document.getElementById('stock-hint');
+
+    if (qtyInput) {
+        qtyInput.value = String(selectedQuantity);
+        qtyInput.max = String(Math.max(1, maxDisponivel));
+        qtyInput.disabled = maxDisponivel <= 0;
+    }
+    if (btnMinus) btnMinus.disabled = maxDisponivel <= 0 || selectedQuantity <= 1;
+    if (btnPlus) btnPlus.disabled = maxDisponivel <= 0 || selectedQuantity >= maxDisponivel;
+    if (stockHint) {
+        stockHint.textContent = maxDisponivel > 0 ? `${maxDisponivel} disponível(is)` : 'Indisponível';
+    }
+}
 
 async function loadProductData(produtoId) {
     if (window.LoadingService) window.LoadingService.show('Carregando produto...');
@@ -160,13 +201,15 @@ function renderSizesForColor(colorName) {
     const estoques = currentProduct.estoques.filter(e => e.cor === colorName);
     selectedSize = null;
     selectedEstoqueId = null;
+    selectedMaxStock = 0;
 
     if (estoques.length === 0) {
         sizeGrid.innerHTML = '<span>Esgotado nesta cor</span>';
+        setSelectedQuantity(1);
         return;
     }
 
-    estoques.forEach((estoque, index) => {
+    estoques.forEach((estoque) => {
         const btn = document.createElement('button');
         btn.className = 'btn-size';
         btn.textContent = estoque.tamanho;
@@ -176,22 +219,27 @@ function renderSizesForColor(colorName) {
             btn.disabled = true;
         } else {
             btn.addEventListener('click', () => {
-                selectSize(estoque.tamanho, estoque.estoqueId, btn);
+                selectSize(estoque.tamanho, estoque.estoqueId, btn, estoque.quantidade);
             });
             
             // Autoselecionar o primeiro tamanho disponível
             if (!selectedSize) {
-                selectSize(estoque.tamanho, estoque.estoqueId, btn);
+                selectSize(estoque.tamanho, estoque.estoqueId, btn, estoque.quantidade);
             }
         }
 
         sizeGrid.appendChild(btn);
     });
+
+    if (!selectedSize) {
+        setSelectedQuantity(1);
+    }
 }
 
-function selectSize(tamanho, estoqueId, btnElement) {
+function selectSize(tamanho, estoqueId, btnElement, maxStock = 1) {
     selectedSize = tamanho;
     selectedEstoqueId = estoqueId;
+    selectedMaxStock = maxStock;
 
     const buttons = document.querySelectorAll('.btn-size');
     buttons.forEach(b => b.classList.remove('selected'));
@@ -199,13 +247,17 @@ function selectSize(tamanho, estoqueId, btnElement) {
     if (btnElement) {
         btnElement.classList.add('selected');
     }
+
+    setSelectedQuantity(1);
 }
 
 async function addToBag() {
-    if (!selectedEstoqueId) {
+    if (!selectedEstoqueId || selectedMaxStock <= 0) {
         if (window.Toast) window.Toast.showWarning('Seleção incompleta', 'Por favor, selecione um tamanho e cor disponíveis.');
         return;
     }
+
+    const qtdAdicionar = Math.min(Math.max(1, selectedQuantity), selectedMaxStock);
 
     const btnElement = document.getElementById('btn-add-to-bag');
     let originalText = 'Adicionar ao Carrinho';
@@ -224,7 +276,7 @@ async function addToBag() {
             },
             body: JSON.stringify({
                 estoqueId: selectedEstoqueId, 
-                quantidade: 1
+                quantidade: qtdAdicionar
             })
         });
 
@@ -234,7 +286,22 @@ async function addToBag() {
             return;
         }
 
+        // Atualiza saldo local do SKU após reserva no carrinho
+        const skuObj = currentProduct?.estoques?.find(e => e.estoqueId === selectedEstoqueId);
+        if (skuObj) {
+            skuObj.quantidade = Math.max(0, skuObj.quantidade - qtdAdicionar);
+            selectedMaxStock = skuObj.quantidade;
+            if (selectedMaxStock <= 0) {
+                renderSizesForColor(selectedColor);
+            } else {
+                setSelectedQuantity(1);
+            }
+        }
+
         // Sucesso
+        document.getElementById('toast-title').textContent = `${qtdAdicionar}x ${currentProduct.nome}`;
+        const subtotalItem = (currentProduct.preco * qtdAdicionar).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        document.getElementById('toast-price').textContent = subtotalItem;
         document.getElementById('toast-color').textContent = `Cor: ${selectedColor}`;
         const toastSizeSpan = document.getElementById('toast-size');
         if (toastSizeSpan) {

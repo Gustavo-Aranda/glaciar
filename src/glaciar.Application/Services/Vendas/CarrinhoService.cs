@@ -125,6 +125,7 @@ namespace glaciar.Application.Services.Vendas
             try
             {
                 var itensRemovidos = new List<PedidoProduto>();
+                var incluiuUnidades = false;
 
                 foreach (var alteracao in dto.Itens)
                 {
@@ -140,6 +141,7 @@ namespace glaciar.Application.Services.Vendas
                             throw new DomainValidationException(
                                 $"Quantidade adicional indisponível para '{item.Estoque?.Produto?.Nome}'.");
                         }
+                        incluiuUnidades = true;
                     }
                     else if (delta < 0)
                     {
@@ -175,10 +177,14 @@ namespace glaciar.Application.Services.Vendas
 
                 RecalcularCarrinho(carrinho);
 
-                // Se todos os itens foram removidos, zera a reserva
+                // Se todos os itens foram removidos, zera a reserva; se incluiu unidades, renova os 15 min (RN0044)
                 if (!carrinho.ProdutosDoPedido.Any())
                 {
                     carrinho.ExpirarCarrinho(DateTime.UtcNow);
+                }
+                else if (incluiuUnidades)
+                {
+                    carrinho.IniciarOuManterReserva(DateTime.UtcNow);
                 }
 
                 await _pedidoRepository.UpdateAsync(carrinho, itensRemovidos);

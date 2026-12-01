@@ -61,6 +61,19 @@
                         </div>
                     </div>
 
+                    <!-- Seletor de Quantidade (RF0032) -->
+                    <div class="selector-group">
+                        <div class="selector-header">
+                            <span class="selector-label">Quantidade</span>
+                            <span class="stock-hint" id="stock-hint"></span>
+                        </div>
+                        <div class="product-qty-control" id="product-qty-control">
+                            <button type="button" class="btn-qty" id="btn-qty-minus" aria-label="Diminuir quantidade" disabled>&minus;</button>
+                            <input type="number" id="product-qty-input" class="qty-input" value="1" min="1" max="1" aria-label="Quantidade">
+                            <button type="button" class="btn-qty" id="btn-qty-plus" aria-label="Aumentar quantidade" disabled>&plus;</button>
+                        </div>
+                    </div>
+
                     <!-- Botão Adicionar ao Carrinho -->
                     <button class="btn-add-to-bag" id="btn-add-to-bag">Adicionar ao Carrinho</button>
 

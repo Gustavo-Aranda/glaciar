@@ -171,6 +171,65 @@
     background-image: linear-gradient(to top right, transparent calc(50% - 1px), #aaa, transparent calc(50% + 1px));
 }
 
+/* Quantidade (RF0032) */
+.stock-hint {
+    font-size: 0.85rem;
+    color: var(--cinza-rocha-claro);
+    margin-bottom: 0.8rem;
+}
+
+.product-qty-control {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--borda-cinza);
+    border-radius: 4px;
+    background-color: var(--fundo-app);
+    overflow: hidden;
+}
+
+.btn-qty {
+    width: 44px;
+    height: 44px;
+    border: none;
+    background: transparent;
+    color: var(--cinza-rocha);
+    font-size: 1.2rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.btn-qty:hover:not(:disabled) {
+    background-color: rgba(0, 0, 0, 0.06);
+}
+
+.btn-qty:disabled {
+    color: #bbb;
+    cursor: not-allowed;
+}
+
+.qty-input {
+    width: 56px;
+    height: 44px;
+    border: none;
+    border-left: 1px solid var(--borda-cinza);
+    border-right: 1px solid var(--borda-cinza);
+    text-align: center;
+    font-family: var(--fonte-principal);
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--cinza-rocha);
+    background: transparent;
+    appearance: textfield;
+    -moz-appearance: textfield;
+}
+
+.qty-input::-webkit-outer-spin-button,
+.qty-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
 /* Botão de Compra */
 .btn-add-to-bag {
     width: 100%; 
