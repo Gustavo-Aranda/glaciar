@@ -53,8 +53,12 @@ describe('Alterar Cliente (C)', () => {
         nome: 'Mariana',
         sobrenome: 'Silva',
         email: novoEmail,
+        tipoTelefone: 'Celular',
         telefone: '11876543210',
-        senha: ''
+        genero: 'Feminino',
+        dataNascimento: '1995-05-15',
+        senha: '',
+        confirmacaoSenha: ''
       });
       expect(interception.response.statusCode).to.eq(200);
     });
@@ -71,7 +75,8 @@ describe('Alterar Cliente (C)', () => {
   });
 
   it('Alteração apenas da senha (C) validando login posterior na API real', () => {
-    cy.get('#senha').type('NovaSenha123');
+    cy.get('#senha').type('NovaSenha123!');
+    cy.get('#confirmar-senha').type('NovaSenha123!');
     cy.get('#form-editar-perfil').submit();
 
     cy.wait('@atualizarPerfil').then((interception) => {
@@ -79,15 +84,19 @@ describe('Alterar Cliente (C)', () => {
         nome: 'Maria',
         sobrenome: 'Silva',
         email: clienteTeste.email,
+        tipoTelefone: 'Celular',
         telefone: '11987654321',
-        senha: 'NovaSenha123'
+        genero: 'Feminino',
+        dataNascimento: '1995-05-15',
+        senha: 'NovaSenha123!',
+        confirmacaoSenha: 'NovaSenha123!'
       });
       expect(interception.response.statusCode).to.eq(200);
     });
 
     cy.request('POST', `${apiUrl}/conta/login`, {
       email: clienteTeste.email,
-      senha: 'NovaSenha123'
+      senha: 'NovaSenha123!'
     }).its('status').should('eq', 200);
   });
 

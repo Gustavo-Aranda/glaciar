@@ -9,7 +9,7 @@ describe('Login de cliente e administrador (API Real)', () => {
     cy.criarClienteTesteReal({
       nome: 'Cliente',
       sobrenome: 'LoginQA',
-      senha: 'SenhaLogin123'
+      senha: 'SenhaLogin123!'
     }).then((cli) => {
       clienteReal = cli;
       idsCriados.push(cli.id);
@@ -17,15 +17,19 @@ describe('Login de cliente e administrador (API Real)', () => {
 
     const cpfAdmin = Cypress.glaciar.gerarCpfValido(77);
     const emailAdmin = Cypress.glaciar.gerarEmailUnico('adm.login');
-    const senhaAdmin = 'SenhaAdmin123';
+    const senhaAdmin = 'SenhaAdmin123!';
 
     cy.request('POST', `${apiUrl}/conta/admin/registrar`, {
       nome: 'Admin',
       sobrenome: 'LoginQA',
       cpf: cpfAdmin,
       email: emailAdmin,
+      tipoTelefone: 'Celular',
       telefone: '11987654321',
+      genero: 'Outro',
+      dataNascimento: '1990-01-15',
       senha: senhaAdmin,
+      confirmacaoSenha: senhaAdmin,
       tipoUsuario: 1
     }).then((res) => {
       expect(res.status).to.eq(201);

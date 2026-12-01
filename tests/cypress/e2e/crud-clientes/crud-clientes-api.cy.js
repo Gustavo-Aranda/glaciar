@@ -17,6 +17,37 @@ function gerarCpfValido(deslocamento = 0) {
   return `${base.join('')}${segundo}`;
 }
 
+function montarClienteValido(cpf, email, senha = 'Senha123!') {
+  return {
+    nome: 'Cliente',
+    sobrenome: 'Integracao',
+    cpf,
+    email,
+    tipoTelefone: 'Celular',
+    telefone: '11987654321',
+    genero: 'Feminino',
+    dataNascimento: '1995-05-15',
+    senha,
+    confirmacaoSenha: senha,
+    enderecoResidencial: {
+      cep: '08780911',
+      tipoResidencia: 'Casa',
+      tipoLogradouro: 'Avenida',
+      logradouro: 'Vereador Narciso Yague Guimarães',
+      numero: '1001',
+      complemento: 'Apto 12',
+      bairro: 'Centro Cívico',
+      cidade: 'Mogi das Cruzes',
+      estado: 'SP',
+      pais: 'Brasil',
+      apelido: 'Residencial',
+      padrao: true,
+      ehEntrega: true,
+      ehCobranca: true
+    }
+  };
+}
+
 describe('CRUD de Clientes (API)', () => {
   let registrosCriados = [];
 
@@ -34,18 +65,11 @@ describe('CRUD de Clientes (API)', () => {
   it('cria, consulta, altera e remove um cliente', () => {
     const cpf = gerarCpfValido();
     const email = `qa.${Date.now()}@example.com`;
-    const dados = {
-      nome: 'Cliente',
-      sobrenome: 'Integracao',
-      cpf,
-      email,
-      telefone: '11987654321',
-      senha: 'Senha123!'
-    };
+    const dados = montarClienteValido(cpf, email);
 
     cy.request('POST', `${apiUrl}/conta/registrar`, dados).then(criacao => {
       expect(criacao.status).to.eq(201);
-      expect(criacao.body).to.include({ nome: 'Cliente', email });
+      expect(criacao.body).to.include({ nome: 'Cliente', email, genero: 'Feminino', tipoTelefone: 'Celular' });
       expect(criacao.body).not.to.have.any.keys('senha', 'senhaHash');
       registrosCriados.push(criacao.body.id);
 
@@ -58,8 +82,12 @@ describe('CRUD de Clientes (API)', () => {
         nome: 'Cliente Atualizado',
         sobrenome: 'Integracao',
         email,
+        tipoTelefone: 'Celular',
         telefone: '11987654321',
-        senha: ''
+        genero: 'Feminino',
+        dataNascimento: '1995-05-15',
+        senha: '',
+        confirmacaoSenha: ''
       });
     }).then(atualizacao => {
       expect(atualizacao.status).to.eq(200);
@@ -84,31 +112,43 @@ describe('CRUD de Clientes (API)', () => {
       method: 'POST',
       url: `${apiUrl}/conta/registrar`,
       failOnStatusCode: false,
-      body: {
-        nome: 'Cliente',
-        sobrenome: 'Invalido',
-        cpf: '11111111111',
-        email: `cpf.invalido.${Date.now()}@example.com`,
-        telefone: '11987654321',
-        senha: 'Senha123!'
-      }
+      body: montarClienteValido('11111111111', `cpf.invalido.${Date.now()}@example.com`)
     }).then(resposta => {
       expect(resposta.status).to.eq(400);
       expect(resposta.body.erro).to.contain('CPF');
     });
   });
 
+  it('rejeita senha fraca (RNF0031) e confirmação divergente (RNF0032)', () => {
+    const base = montarClienteValido(gerarCpfValido(2), `senha.${Date.now()}@example.com`, 'senhafraca');
+    cy.request({
+      method: 'POST',
+      url: `${apiUrl}/conta/registrar`,
+      failOnStatusCode: false,
+      body: base
+    }).then(resFraca => {
+      expect(resFraca.status).to.eq(400);
+      expect(resFraca.body.erro).to.match(/8 caracteres/i);
+
+      return cy.request({
+        method: 'POST',
+        url: `${apiUrl}/conta/registrar`,
+        failOnStatusCode: false,
+        body: {
+          ...montarClienteValido(gerarCpfValido(3), `conf.${Date.now()}@example.com`, 'Senha123!'),
+          confirmacaoSenha: 'OutraSenha123!'
+        }
+      });
+    }).then(resDiv => {
+      expect(resDiv.status).to.eq(400);
+      expect(resDiv.body.erro).to.match(/confirmação de senha/i);
+    });
+  });
+
   it('rejeita cliente com e-mail já cadastrado', () => {
-    const cpf = gerarCpfValido();
+    const cpf = gerarCpfValido(4);
     const email = `qa.email.${Date.now()}@example.com`;
-    const dados = {
-      nome: 'Cliente',
-      sobrenome: 'Duplicado',
-      cpf,
-      email,
-      telefone: '11987654321',
-      senha: 'Senha123!'
-    };
+    const dados = montarClienteValido(cpf, email);
 
     cy.request('POST', `${apiUrl}/conta/registrar`, dados).then(criacao => {
       expect(criacao.status).to.eq(201);
@@ -118,7 +158,7 @@ describe('CRUD de Clientes (API)', () => {
         method: 'POST',
         url: `${apiUrl}/conta/registrar`,
         failOnStatusCode: false,
-        body: { ...dados, cpf: gerarCpfValido(1) }
+        body: { ...dados, cpf: gerarCpfValido(9) }
       });
     }).then(resposta => {
       expect(resposta.status).to.eq(400);
@@ -132,14 +172,7 @@ describe('CRUD de Clientes (API)', () => {
     const senha = 'Senha123!';
     let usuarioIdCriado;
 
-    cy.request('POST', `${apiUrl}/conta/registrar`, {
-      nome: 'Cliente',
-      sobrenome: 'ParaInativar',
-      cpf,
-      email,
-      telefone: '11987654321',
-      senha
-    }).then(criacao => {
+    cy.request('POST', `${apiUrl}/conta/registrar`, montarClienteValido(cpf, email, senha)).then(criacao => {
       expect(criacao.status).to.eq(201);
       usuarioIdCriado = criacao.body.id;
       registrosCriados.push(usuarioIdCriado);

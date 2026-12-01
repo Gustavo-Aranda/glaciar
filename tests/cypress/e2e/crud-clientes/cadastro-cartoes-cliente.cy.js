@@ -46,6 +46,7 @@ describe('Cadastro de cartões de crédito (C)', () => {
     cy.intercept('GET', `${apiUrl}/cartoes/cliente/${clienteTeste.id}`).as('listarCartoes');
 
     cy.get('.btn-text-add').click();
+    cy.get('#cartao-nome').type('Maria Cartoes UI');
     cy.get('#cartao-numero').type('5158376442285253');
     cy.get('#cartao-cvv').type('765');
     cy.get('#cartao-bandeira').select('Mastercard');
@@ -57,6 +58,7 @@ describe('Cadastro de cartões de crédito (C)', () => {
     cy.wait('@cadastrarCartao').then((interception) => {
       expect(interception.request.body).to.deep.equal({
         usuarioId: clienteTeste.id,
+        nomeImpresso: 'MARIA CARTOES UI',
         numero: '5158376442285253',
         cvv: '765',
         bandeira: 'Mastercard',
@@ -71,6 +73,7 @@ describe('Cadastro de cartões de crédito (C)', () => {
 
     // Cadastra segundo cartão marcando também como padrão -> backend garante apenas 1 preferencial
     cy.get('.btn-text-add').click();
+    cy.get('#cartao-nome').type('Maria Cartoes UI');
     cy.get('#cartao-numero').type('4916511493269188');
     cy.get('#cartao-cvv').type('690');
     cy.get('#cartao-bandeira').select('Visa');
@@ -82,6 +85,7 @@ describe('Cadastro de cartões de crédito (C)', () => {
     cy.wait('@cadastrarCartao').then((interception) => {
       expect(interception.request.body).to.deep.equal({
         usuarioId: clienteTeste.id,
+        nomeImpresso: 'MARIA CARTOES UI',
         numero: '4916511493269188',
         cvv: '690',
         bandeira: 'Visa',
@@ -111,6 +115,7 @@ describe('Cadastro de cartões de crédito (C)', () => {
     cy.intercept('POST', `${apiUrl}/cartoes`).as('cadastrarCartaoInvalido');
 
     cy.get('.btn-text-add').click();
+    cy.get('#cartao-nome').type('Maria Cartoes UI');
     cy.get('#cartao-numero').type('5158376442285254');
     cy.get('#cartao-cvv').type('765');
     cy.get('#cartao-bandeira').select('Mastercard');

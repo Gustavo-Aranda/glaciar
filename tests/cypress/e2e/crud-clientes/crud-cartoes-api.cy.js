@@ -6,7 +6,6 @@ describe('CRUD de cartões de crédito (C) - API', () => {
   const cartoesCriados = [];
 
   before(() => {
-    // Busca cliente ativo real; cria um temporário dedicado apenas para isolar a carteira da regra de cartão único padrão
     cy.obterClienteAtivoReal().then((clienteExistente) => {
       expect(clienteExistente.id).to.be.a('number');
     });
@@ -37,6 +36,7 @@ describe('CRUD de cartões de crédito (C) - API', () => {
   it('cria e consulta dois cartões reais mantendo apenas um cartão Preferencial/Padrão', () => {
     cy.request('POST', `${apiUrl}/cartoes`, {
       usuarioId,
+      nomeImpresso: 'CARTEIRA CARTOES API',
       numero: '5158376442285253',
       cvv: '765',
       bandeira: 'Mastercard',
@@ -48,6 +48,7 @@ describe('CRUD de cartões de crédito (C) - API', () => {
         expect(primeiraResposta.status).to.eq(201);
         expect(primeiraResposta.body).to.include({
           ultimosDigitos: '5253',
+          nomeImpresso: 'CARTEIRA CARTOES API',
           bandeira: 'Mastercard',
           mesValidade: 7,
           anoValidade: 2028,
@@ -56,9 +57,9 @@ describe('CRUD de cartões de crédito (C) - API', () => {
         expect(primeiraResposta.body).not.to.have.any.keys('numero', 'cvv');
         cartoesCriados.push(primeiraResposta.body.id);
 
-        // Cadastra segundo cartão também marcando padrao: true — o backend deve desmarcar o anterior
         return cy.request('POST', `${apiUrl}/cartoes`, {
           usuarioId,
+          nomeImpresso: 'CARTEIRA CARTOES API',
           numero: '4916511493269188',
           cvv: '690',
           bandeira: 'Visa',
@@ -71,6 +72,7 @@ describe('CRUD de cartões de crédito (C) - API', () => {
         expect(segundaResposta.status).to.eq(201);
         expect(segundaResposta.body).to.include({
           ultimosDigitos: '9188',
+          nomeImpresso: 'CARTEIRA CARTOES API',
           bandeira: 'Visa',
           mesValidade: 11,
           anoValidade: 2028,
@@ -98,6 +100,7 @@ describe('CRUD de cartões de crédito (C) - API', () => {
       failOnStatusCode: false,
       body: {
         usuarioId,
+        nomeImpresso: 'CARTEIRA CARTOES API',
         numero: '5158376442285254',
         cvv: '765',
         bandeira: 'Mastercard',
@@ -118,6 +121,7 @@ describe('CRUD de cartões de crédito (C) - API', () => {
       failOnStatusCode: false,
       body: {
         usuarioId,
+        nomeImpresso: 'CARTEIRA CARTOES API',
         numero: '4916511493269188',
         cvv: '12',
         bandeira: 'Visa',

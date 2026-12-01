@@ -131,14 +131,41 @@ Cypress.Commands.add('criarClienteTesteReal', (overrides = {}) => {
   const cpf = overrides.cpf || gerarCpfValido();
   const email = overrides.email || gerarEmailUnico('cli');
   const senha = overrides.senha || 'Senha123!';
+  const ehAdmin = overrides.tipoUsuario === 1 || overrides.tipoUsuario === 'ADM';
+
+  const enderecoPadrao = overrides.enderecoResidencial !== undefined
+    ? overrides.enderecoResidencial
+    : ehAdmin
+      ? null
+      : {
+          cep: '08780911',
+          tipoResidencia: 'Casa',
+          tipoLogradouro: 'Avenida',
+          logradouro: 'Vereador Narciso Yague Guimarães',
+          numero: String(Date.now()).slice(-4),
+          complemento: 'Bloco QA',
+          bairro: 'Centro Cívico',
+          cidade: 'Mogi das Cruzes',
+          estado: 'SP',
+          pais: 'Brasil',
+          apelido: 'Residencial',
+          padrao: true,
+          ehEntrega: true,
+          ehCobranca: true
+        };
 
   const payload = {
     nome: overrides.nome || 'Cliente',
     sobrenome: overrides.sobrenome || 'TesteQA',
     cpf,
     email,
+    tipoTelefone: overrides.tipoTelefone || 'Celular',
     telefone: overrides.telefone || '11987654321',
+    genero: overrides.genero || 'Feminino',
+    dataNascimento: overrides.dataNascimento || '1995-05-15',
     senha,
+    confirmacaoSenha: overrides.confirmacaoSenha || senha,
+    enderecoResidencial: enderecoPadrao,
     ...(overrides.tipoUsuario !== undefined ? { tipoUsuario: overrides.tipoUsuario } : {})
   };
 
@@ -163,14 +190,19 @@ Cypress.Commands.add('criarEnderecoReal', (usuarioId, overrides = {}) => {
   const payload = {
     usuarioId,
     cep: overrides.cep || '08780911',
+    tipoResidencia: overrides.tipoResidencia || 'Casa',
+    tipoLogradouro: overrides.tipoLogradouro || 'Avenida',
     logradouro: overrides.logradouro || 'Avenida Vereador Narciso Yague Guimarães',
     numero: overrides.numero || '1001',
     complemento: overrides.complemento ?? 'Bloco A',
     bairro: overrides.bairro || 'Centro Cívico',
     cidade: overrides.cidade || 'Mogi das Cruzes',
     estado: overrides.estado || 'SP',
+    pais: overrides.pais || 'Brasil',
     apelido,
-    padrao: overrides.padrao !== undefined ? overrides.padrao : true
+    padrao: overrides.padrao !== undefined ? overrides.padrao : true,
+    ehEntrega: overrides.ehEntrega !== undefined ? overrides.ehEntrega : true,
+    ehCobranca: overrides.ehCobranca !== undefined ? overrides.ehCobranca : true
   };
 
   return cy.request('POST', `${apiUrl}/enderecos`, payload).then((resCriacao) => {
@@ -203,6 +235,7 @@ Cypress.Commands.add('criarCartaoReal', (usuarioId, overrides = {}) => {
   const payload = {
     usuarioId,
     numero: overrides.numero || baseCartao.numero,
+    nomeImpresso: overrides.nomeImpresso || 'CLIENTE TESTE QA',
     cvv: overrides.cvv || baseCartao.cvv,
     bandeira: overrides.bandeira || baseCartao.bandeira,
     mesValidade: overrides.mesValidade || baseCartao.mesValidade,

@@ -7,6 +7,12 @@ describe('Cadastro de endereços (C)', () => {
   before(() => {
     cy.obterClienteAtivoReal().then((cli) => {
       clienteAtivo = cli;
+      return cy.request('GET', `${apiUrl}/enderecos/cliente/${cli.id}`).then((res) => {
+        if (!Array.isArray(res.body) || res.body.length === 0) {
+          return cy.criarEnderecoReal(cli.id, { apelido: 'Residencial Base', padrao: true });
+        }
+        return null;
+      });
     });
   });
 
@@ -64,13 +70,18 @@ describe('Cadastro de endereços (C)', () => {
         usuarioId: clienteAtivo.id,
         apelido,
         padrao: true,
+        ehEntrega: true,
+        ehCobranca: true,
         cep: '08700000',
+        tipoResidencia: 'Casa',
+        tipoLogradouro: 'Rua',
         logradouro: 'Rua Jose da Silva',
         numero: '123',
         complemento: '',
         bairro: 'Centro',
         cidade: 'Mogi das Cruzes',
-        estado: 'SP'
+        estado: 'SP',
+        pais: 'Brasil'
       });
       expect(interception.response.statusCode).to.eq(201);
     });

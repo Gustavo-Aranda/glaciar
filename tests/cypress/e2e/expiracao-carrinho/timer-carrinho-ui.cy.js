@@ -94,4 +94,35 @@ describe('Expiração de Carrinho - Temporizador e Alerta Visual de 5 Minutos (A
       }).should('be.visible');
     });
   });
+
+  it('renova o prazo de 15 minutos a partir do último item incluído e permite escolher quantidade na página de produto (RN0044 / RF0032)', () => {
+    cy.request({
+      method: 'GET',
+      url: `${apiUrl}/carrinho`,
+      headers: { 'X-Usuario-Id': String(clienteTeste.id) }
+    }).then((resAntes) => {
+      const expiraAntes = new Date(resAntes.body.reservaExpiraEm).getTime();
+
+      cy.wait(1100);
+
+      cy.visit(`produto.html?produto=${skuReal.produto.id}`, {
+        onBeforeLoad(win) {
+          win.sessionStorage.setItem('usuarioLogado', JSON.stringify(clienteTeste));
+        }
+      });
+
+      cy.get('#btn-qty-plus').should('not.be.disabled').click();
+      cy.get('#product-qty-input').should('have.value', '2');
+
+      cy.intercept('POST', `${apiUrl}/carrinho/itens`).as('adicionarComQuantidade');
+      cy.get('#btn-add-to-bag').click();
+
+      cy.wait('@adicionarComQuantidade').then((interception) => {
+        expect(interception.request.body.quantidade).to.eq(2);
+        expect(interception.response.statusCode).to.eq(200);
+        const expiraDepois = new Date(interception.response.body.reservaExpiraEm).getTime();
+        expect(expiraDepois).to.be.greaterThan(expiraAntes);
+      });
+    });
+  });
 });
