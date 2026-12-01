@@ -37,11 +37,17 @@ document.addEventListener('DOMContentLoaded', () => {
             sobrenome: capitalizarNomeEdicao(obterValorEdicao('editar-sobrenome')),
             cpf: obterValorEdicao('editar-cpf').replace(/\D/g, ''),
             email: obterValorEdicao('editar-email').toLowerCase(),
+            tipoTelefone: obterValorEdicao('editar-tipo-telefone') || 'Celular',
             telefone: obterValorEdicao('editar-telefone').replace(/\D/g, ''),
+            genero: obterValorEdicao('editar-genero'),
+            dataNascimento: obterValorEdicao('editar-data-nascimento'),
+            senha: obterValorEdicao('editar-senha', false),
+            confirmacaoSenha: obterValorEdicao('editar-confirmar-senha', false),
             tipoUsuario: Number.parseInt(obterValorEdicao('editar-tipoUsuario', false), 10)
         };
 
-        if (!dados.nome || !dados.sobrenome || !dados.email || !dados.telefone || !validarCPFEdicao(dados.cpf)) {
+        if (!dados.nome || !dados.sobrenome || !dados.email || !dados.telefone ||
+            !dados.genero || !dados.dataNascimento || !validarCPFEdicao(dados.cpf)) {
             mostrarNotificacao('Preencha os campos corretamente e informe um CPF válido.');
             return;
         }
@@ -56,16 +62,37 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
+        if (dados.senha || dados.confirmacaoSenha) {
+            if (dados.senha !== dados.confirmacaoSenha) {
+                mostrarNotificacao('A confirmação de senha não confere com a nova senha.');
+                return;
+            }
+            const senhaForte = dados.senha.length >= 8 &&
+                /[A-Z]/.test(dados.senha) &&
+                /[a-z]/.test(dados.senha) &&
+                /[^A-Za-z0-9\s]/.test(dados.senha);
+            if (!senhaForte) {
+                mostrarNotificacao('A senha deve ter pelo menos 8 caracteres, maiúsculas, minúsculas e caracteres especiais.');
+                return;
+            }
+        }
+
         if (JSON.stringify(dados) === JSON.stringify(dadosOriginaisCliente)) {
             fecharModal();
             return;
         }
 
+        const headers = { 'Content-Type': 'application/json' };
+        try {
+            const salvo = JSON.parse(sessionStorage.getItem('usuarioLogado') || 'null');
+            if (salvo?.id) headers['X-Usuario-Id'] = String(salvo.id);
+        } catch { /* sem sessão admin */ }
+
         mostrarLoading('Atualizando cliente...');
         try {
             const response = await fetch(`http://localhost:5205/api/conta/${clienteEmEdicaoId}`, {
                 method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
+                headers,
                 body: JSON.stringify(dados)
             });
 
@@ -92,20 +119,41 @@ function abrirEdicaoCliente(id) {
     if (!cliente) return;
 
     clienteEmEdicaoId = id;
+    const tipoNum = (cliente.tipoUsuario === 'ADM' || cliente.tipoUsuario === 1) ? 1 : 0;
+    const generoNorm = cliente.genero === 'NaoInformado' ? 'Prefiro não informar' : (cliente.genero || 'Prefiro não informar');
+    const dataNasc = String(cliente.dataNascimento || '2000-01-01').slice(0, 10);
+
     document.getElementById('editar-nome').value = capitalizarNomeEdicao(cliente.nome);
     document.getElementById('editar-sobrenome').value = capitalizarNomeEdicao(cliente.sobrenome);
     document.getElementById('editar-cpf').value = formatarCPFEdicao(cliente.cpf);
     document.getElementById('editar-email').value = cliente.email || '';
+    document.getElementById('editar-tipo-telefone').value = cliente.tipoTelefone || 'Celular';
     document.getElementById('editar-telefone').value = formatarTelefoneEdicao(cliente.telefone || '');
-    document.getElementById('editar-tipoUsuario').value = String(cliente.tipoUsuario);
+    document.getElementById('editar-data-nascimento').value = dataNasc;
+    document.getElementById('editar-senha').value = '';
+    document.getElementById('editar-confirmar-senha').value = '';
+
+    const selGenero = document.getElementById('editar-genero');
+    if (selGenero) {
+        if (![...selGenero.options].some(o => o.value === generoNorm)) {
+            selGenero.add(new Option(generoNorm, generoNorm));
+        }
+        selGenero.value = generoNorm;
+    }
+
+    document.getElementById('editar-tipoUsuario').value = String(tipoNum);
     dadosOriginaisCliente = {
         nome: capitalizarNomeEdicao(cliente.nome),
         sobrenome: capitalizarNomeEdicao(cliente.sobrenome),
         cpf: String(cliente.cpf || '').replace(/\D/g, ''),
         email: String(cliente.email || '').trim().toLowerCase(),
+        tipoTelefone: String(cliente.tipoTelefone || 'Celular').trim(),
         telefone: String(cliente.telefone || '').replace(/\D/g, ''),
+        genero: generoNorm,
+        dataNascimento: dataNasc,
         senha: '',
-        tipoUsuario: Number(cliente.tipoUsuario)
+        confirmacaoSenha: '',
+        tipoUsuario: tipoNum
     };
     document.getElementById('modal-editar-cliente').classList.remove('hidden');
 }
@@ -166,6 +214,14 @@ function capitalizarNomeEdicao(nome) {
 }
 
 async function obterMensagemErroEdicao(response) {
-    const dados = await response.json().catch(() => null);
-    return dados?.erro || dados?.detail || dados?.title || 'Não foi possível atualizar o cliente.';
+    const dados = await respostaJsonOuNulo(response);
+    return dados?.erro || dados?.message || dados?.detail || dados?.title || 'Não foi possível atualizar o cliente.';
+}
+
+async function respostaJsonOuNulo(response) {
+    try {
+        return await response.json();
+    } catch {
+        return null;
+    }
 }

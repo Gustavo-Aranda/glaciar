@@ -73,12 +73,21 @@ function renderizarEnderecos() {
 
     enderecos.forEach(enderecoUsuario => {
         const endereco = enderecoUsuario.endereco || enderecoUsuario.Endereco || {};
+        const ehPadrao = Boolean(enderecoUsuario.padrao ?? enderecoUsuario.Padrao);
+        const ehEntrega = Boolean(enderecoUsuario.ehEntrega ?? enderecoUsuario.EhEntrega ?? true);
+        const ehCobranca = Boolean(enderecoUsuario.ehCobranca ?? enderecoUsuario.EhCobranca ?? true);
+        const badges = [
+            ehPadrao ? '<span class="address-default-badge">Endereço padrão</span>' : '',
+            ehEntrega ? '<span class="address-default-badge">Entrega</span>' : '',
+            ehCobranca ? '<span class="address-default-badge">Cobrança</span>' : ''
+        ].filter(Boolean).join(' ');
+
         const card = document.createElement('article');
         card.className = 'address-card';
         card.innerHTML = `
             <div class="address-card-header">
                 <strong class="address-card-title">${escaparHtml(enderecoUsuario.apelido || enderecoUsuario.Apelido || 'Endereço')}</strong>
-                ${enderecoUsuario.padrao || enderecoUsuario.Padrao ? '<span class="address-default-badge">Endereço padrão</span>' : ''}
+                <div>${badges}</div>
             </div>
             <div class="address-card-body">
                 <p class="address-card-description">${formatarEndereco(endereco)}</p>
@@ -107,14 +116,19 @@ function abrirModalEndereco(enderecoUsuario = null) {
     document.querySelector('.address-modal-kicker').textContent = enderecoUsuario ? 'Atualização' : 'Cadastro';
 
     preencherCampo('endereco-apelido', enderecoUsuario?.apelido || enderecoUsuario?.Apelido || '');
+    preencherCampo('endereco-tipo-residencia', endereco.tipoResidencia || endereco.TipoResidencia || 'Casa');
     preencherCampo('endereco-padrao', enderecoUsuario?.padrao ?? enderecoUsuario?.Padrao ?? false, true);
+    preencherCampo('endereco-entrega', enderecoUsuario?.ehEntrega ?? enderecoUsuario?.EhEntrega ?? true, true);
+    preencherCampo('endereco-cobranca', enderecoUsuario?.ehCobranca ?? enderecoUsuario?.EhCobranca ?? true, true);
     preencherCampo('endereco-cep', formatarCep(endereco.cep || endereco.Cep || ''));
+    preencherCampo('endereco-tipo-logradouro', endereco.tipoLogradouro || endereco.TipoLogradouro || 'Rua');
     preencherCampo('endereco-logradouro', endereco.logradouro || endereco.Logradouro || '');
     preencherCampo('endereco-numero', endereco.numero || endereco.Numero || '');
     preencherCampo('endereco-complemento', endereco.complemento || endereco.Complemento || '');
     preencherCampo('endereco-bairro', endereco.bairro || endereco.Bairro || '');
     preencherCampo('endereco-cidade', endereco.cidade || endereco.Cidade || '');
     preencherCampo('endereco-estado', endereco.estado || endereco.Estado || '');
+    preencherCampo('endereco-pais', endereco.pais || endereco.Pais || 'Brasil');
     dadosOriginaisEndereco = enderecoUsuario ? obterDadosFormulario() : null;
     modal.classList.remove('hidden');
     document.getElementById('endereco-apelido').focus();
@@ -132,8 +146,14 @@ async function salvarEndereco(event) {
     const dados = obterDadosFormulario();
     const botao = document.getElementById('btn-salvar-endereco');
 
-    if (!dados.apelido || !dados.cep || !dados.logradouro || !dados.numero || !dados.bairro || !dados.cidade || !dados.estado) {
+    if (!dados.apelido || !dados.cep || !dados.tipoResidencia || !dados.tipoLogradouro ||
+        !dados.logradouro || !dados.numero || !dados.bairro || !dados.cidade || !dados.estado || !dados.pais) {
         mostrarMensagemEndereco('Preencha todos os campos obrigatórios.');
+        return;
+    }
+
+    if (!dados.ehEntrega && !dados.ehCobranca) {
+        mostrarMensagemEndereco('Marque o endereço para Entrega, Cobrança ou ambos.');
         return;
     }
 
@@ -154,7 +174,10 @@ async function salvarEndereco(event) {
             : { usuarioId, ...dados };
         const resposta = await fetch(url, {
             method: estaEditando ? 'PUT' : 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Usuario-Id': String(usuarioId)
+            },
             body: JSON.stringify(corpo)
         });
 
@@ -192,12 +215,19 @@ async function confirmarRemocaoEndereco() {
     if (!enderecoParaRemoverId) return;
 
     const id = enderecoParaRemoverId;
+    const usuarioId = obterIdUsuarioAtual();
     fecharModalRemocao();
 
     try {
-        const resposta = await fetch(`${ENDERECOS_API}/${id}`, { method: 'DELETE' });
-        if (!resposta.ok) throw new Error('Não foi possível remover o endereço.');
-        await carregarEnderecos(obterIdUsuarioAtual(), true);
+        const resposta = await fetch(`${ENDERECOS_API}/${id}`, {
+            method: 'DELETE',
+            headers: { 'X-Usuario-Id': String(usuarioId) }
+        });
+        if (!resposta.ok) {
+            const erro = await resposta.json().catch(() => null);
+            throw new Error(erro?.erro || erro?.message || 'Não foi possível remover o endereço.');
+        }
+        await carregarEnderecos(usuarioId, true);
     } catch (error) {
         document.getElementById('lista-enderecos').insertAdjacentHTML('afterbegin', `<p class="addresses-feedback">${escaparHtml(error.message)}</p>`);
     }
@@ -207,13 +237,18 @@ function obterDadosFormulario() {
     return {
         apelido: valorCampo('endereco-apelido'),
         padrao: document.getElementById('endereco-padrao').checked,
+        ehEntrega: document.getElementById('endereco-entrega').checked,
+        ehCobranca: document.getElementById('endereco-cobranca').checked,
         cep: valorCampo('endereco-cep').replace(/\D/g, ''),
+        tipoResidencia: valorCampo('endereco-tipo-residencia'),
+        tipoLogradouro: valorCampo('endereco-tipo-logradouro'),
         logradouro: valorCampo('endereco-logradouro'),
         numero: valorCampo('endereco-numero'),
         complemento: valorCampo('endereco-complemento'),
         bairro: valorCampo('endereco-bairro'),
         cidade: valorCampo('endereco-cidade'),
-        estado: document.getElementById('endereco-estado').value
+        estado: document.getElementById('endereco-estado').value,
+        pais: valorCampo('endereco-pais') || 'Brasil'
     };
 }
 

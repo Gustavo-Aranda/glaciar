@@ -84,6 +84,7 @@ function renderizarCartoes(lista, cartoes, usuarioId) {
     }
 
     cartoes.forEach(cartao => {
+        const titular = cartao.nomeImpresso ? ` &bull; ${escaparHtml(cartao.nomeImpresso)}` : '';
         const item = document.createElement('div');
         item.className = 'wallet-item';
         item.innerHTML = `
@@ -91,7 +92,7 @@ function renderizarCartoes(lista, cartoes, usuarioId) {
                 <span class="card-icon">${escaparHtml(formatarBandeira(cartao.bandeira))}</span>
                 <div>
                     <strong>Cartão final ${escaparHtml(cartao.ultimosDigitos)}</strong>
-                    <p>Expira em ${formatarValidade(cartao.mesValidade, cartao.anoValidade)}</p>
+                    <p>Expira em ${formatarValidade(cartao.mesValidade, cartao.anoValidade)}${titular}</p>
                 </div>
             </div>
             <div class="wallet-actions">
@@ -114,6 +115,7 @@ function abrirModalCartao(cartao = null) {
     document.getElementById('mensagem-cartao').textContent = '';
     document.getElementById('cartao-modal-kicker').textContent = cartao ? 'Atualização' : 'Cadastro';
     document.getElementById('titulo-modal-cartao').textContent = cartao ? 'Editar cartão' : 'Adicionar cartão';
+    document.getElementById('cartao-nome').value = cartao?.nomeImpresso || '';
     document.getElementById('cartao-numero').disabled = Boolean(cartao);
     document.getElementById('cartao-cvv').disabled = Boolean(cartao);
     document.getElementById('cartao-numero').value = cartao ? `**** **** **** ${cartao.ultimosDigitos}` : '';
@@ -123,7 +125,7 @@ function abrirModalCartao(cartao = null) {
     document.getElementById('cartao-ano').value = cartao?.anoValidade || '';
     document.getElementById('cartao-padrao').checked = Boolean(cartao?.padrao);
     document.getElementById('modal-cartao').classList.remove('hidden');
-    document.getElementById('cartao-bandeira').focus();
+    document.getElementById('cartao-nome').focus();
 }
 
 function fecharModalCartao() {
@@ -136,7 +138,7 @@ async function salvarCartao(event, usuarioId) {
     const dados = obterDadosFormulario();
     const botao = document.getElementById('btn-salvar-cartao');
 
-    if (!dados.bandeira || !dados.mesValidade || !dados.anoValidade ||
+    if (!dados.nomeImpresso || !dados.bandeira || !dados.mesValidade || !dados.anoValidade ||
         (!cartaoEmEdicao && (!dados.numero || !dados.cvv))) {
         mostrarMensagemCartao('Preencha todos os campos obrigatórios.');
         return;
@@ -151,7 +153,10 @@ async function salvarCartao(event, usuarioId) {
             ? `${CARTOES_API}/${usuarioId}/${cartaoEmEdicao.id}`
             : CARTOES_API, {
             method: editando ? 'PUT' : 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Usuario-Id': String(usuarioId)
+            },
             body: JSON.stringify(editando ? dados : { usuarioId, ...dados })
         });
         if (!resposta.ok) throw new Error(await obterErro(resposta));
@@ -285,6 +290,7 @@ function copiarFallback(texto, botao) {
    ========================================= */
 function obterDadosFormulario() {
     const dados = {
+        nomeImpresso: document.getElementById('cartao-nome').value.trim().toUpperCase(),
         bandeira: document.getElementById('cartao-bandeira').value,
         mesValidade: Number.parseInt(document.getElementById('cartao-mes').value, 10),
         anoValidade: Number.parseInt(document.getElementById('cartao-ano').value, 10),

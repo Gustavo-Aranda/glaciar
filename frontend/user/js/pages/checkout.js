@@ -571,11 +571,15 @@ function coletarEndereco() {
         usuarioEnderecoId: null,
         novoEndereco: {
             cep: $('cep').value.trim(),
+            tipoResidencia: ($('tipo-residencia')?.value || 'Casa').trim(),
+            tipoLogradouro: ($('tipo-logradouro')?.value || 'Rua').trim(),
             logradouro: $('logradouro').value.trim(),
             numero: $('numero').value.trim(),
+            complemento: ($('complemento')?.value || '').trim(),
             bairro: $('bairro').value.trim(),
             cidade: $('cidade').value.trim(),
             estado: $('estado').value,
+            pais: ($('pais')?.value || 'Brasil').trim(),
             salvarNoPerfil: $('salvar-perfil').checked,
             apelido: $('apelido').value.trim()
         }
@@ -608,6 +612,7 @@ function coletarCartoes() {
 
     // 2. Novo cartão (se preenchido e com valor > 0)
     const valorNovo = parseFloat($('novo-cartao-valor')?.value);
+    const nomeNovo = ($('cartao-nome')?.value || '').trim().toUpperCase();
     const numeroNovo = ($('cartao-numero')?.value || '').replace(/\s+/g, '');
     const mesNovo = parseInt($('cartao-mes')?.value?.trim(), 10);
     const anoRaw = parseInt($('cartao-ano')?.value?.trim(), 10);
@@ -616,11 +621,12 @@ function coletarCartoes() {
     const bandeiraNova = $('cartao-bandeira')?.value || '';
     const salvarNoPerfil = $('save-card')?.checked || false;
 
-    if (!isNaN(valorNovo) && valorNovo > 0 && (numeroNovo || !isNaN(mesNovo) || !isNaN(anoNovo) || cvvNovo)) {
+    if (!isNaN(valorNovo) && valorNovo > 0 && (numeroNovo || nomeNovo || !isNaN(mesNovo) || !isNaN(anoNovo) || cvvNovo)) {
         cartoes.push({
             usuarioCartaoId: null,
             novoCartao: {
                 numero: numeroNovo,
+                nomeImpresso: nomeNovo,
                 cvv: cvvNovo,
                 bandeira: bandeiraNova,
                 mesValidade: mesNovo,
@@ -641,7 +647,7 @@ function validar(payload) {
 
     const e = payload.novoEndereco;
     if (e) {
-        if (!e.cep || !e.logradouro || !e.numero || !e.bairro || !e.cidade || !e.estado) {
+        if (!e.cep || !e.tipoResidencia || !e.tipoLogradouro || !e.logradouro || !e.numero || !e.bairro || !e.cidade || !e.estado || !e.pais) {
             return 'Preencha todos os campos obrigatórios do novo endereço.';
         }
     }
@@ -678,6 +684,9 @@ function validar(payload) {
         }
         if (c.novoCartao) {
             const nc = c.novoCartao;
+            if (!nc.nomeImpresso || nc.nomeImpresso.length < 2) {
+                return 'Informe o nome impresso no cartão.';
+            }
             if (!nc.numero || nc.numero.length < 13 || nc.numero.length > 19) {
                 return 'Informe um número de cartão de crédito válido (13 a 19 dígitos).';
             }

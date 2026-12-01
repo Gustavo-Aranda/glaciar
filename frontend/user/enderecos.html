@@ -49,15 +49,44 @@
                         <label for="endereco-apelido">Apelido *</label>
                         <input type="text" id="endereco-apelido" maxlength="50" placeholder="Ex.: Casa" required>
                     </div>
+                    <div class="address-field">
+                        <label for="endereco-tipo-residencia">Tipo de residência *</label>
+                        <select id="endereco-tipo-residencia" required>
+                            <option value="Casa" selected>Casa</option>
+                            <option value="Apartamento">Apartamento</option>
+                            <option value="Condomínio">Condomínio</option>
+                            <option value="Comercial">Comercial</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="address-form-row">
                     <label class="address-default-field" for="endereco-padrao">
                         <input type="checkbox" id="endereco-padrao">
-                        <span>Usar como endereço padrão</span>
+                        <span>Padrão</span>
+                    </label>
+                    <label class="address-default-field" for="endereco-entrega">
+                        <input type="checkbox" id="endereco-entrega" checked>
+                        <span>Entrega</span>
+                    </label>
+                    <label class="address-default-field" for="endereco-cobranca">
+                        <input type="checkbox" id="endereco-cobranca" checked>
+                        <span>Cobrança</span>
                     </label>
                 </div>
                 <div class="address-form-row">
                     <div class="address-field">
                         <label for="endereco-cep">CEP *</label>
                         <input type="text" id="endereco-cep" inputmode="numeric" maxlength="9" placeholder="00000-000" required>
+                    </div>
+                    <div class="address-field">
+                        <label for="endereco-tipo-logradouro">Tipo logradouro *</label>
+                        <select id="endereco-tipo-logradouro" required>
+                            <option value="Rua" selected>Rua</option>
+                            <option value="Avenida">Avenida</option>
+                            <option value="Alameda">Alameda</option>
+                            <option value="Travessa">Travessa</option>
+                            <option value="Estrada">Estrada</option>
+                        </select>
                     </div>
                     <div class="address-field address-field-wide">
                         <label for="endereco-logradouro">Logradouro *</label>
@@ -70,7 +99,7 @@
                 </div>
                 <div class="address-form-row">
                     <div class="address-field address-field-wide">
-                        <label for="endereco-complemento">Complemento</label>
+                        <label for="endereco-complemento">Complemento / Observações</label>
                         <input type="text" id="endereco-complemento" maxlength="100">
                     </div>
                     <div class="address-field address-field-wide">
@@ -89,6 +118,10 @@
                             <option value="">Selecione</option>
                             <option>AC</option><option>AL</option><option>AP</option><option>AM</option><option>BA</option><option>CE</option><option>DF</option><option>ES</option><option>GO</option><option>MA</option><option>MT</option><option>MS</option><option>MG</option><option>PA</option><option>PB</option><option>PR</option><option>PE</option><option>PI</option><option>RJ</option><option>RN</option><option>RS</option><option>RO</option><option>RR</option><option>SC</option><option>SP</option><option>SE</option><option>TO</option>
                         </select>
+                    </div>
+                    <div class="address-field">
+                        <label for="endereco-pais">País *</label>
+                        <input type="text" id="endereco-pais" maxlength="60" value="Brasil" required>
                     </div>
                 </div>
                 <p class="address-form-message" id="mensagem-endereco" role="alert" aria-live="polite"></p>

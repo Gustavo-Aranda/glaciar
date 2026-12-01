@@ -55,11 +55,15 @@ document.addEventListener('DOMContentLoaded', async () => {
             nome: capitalizarNome(obterValor('nome')),
             sobrenome: capitalizarNome(obterValor('sobrenome')),
             email: obterValor('email').toLowerCase(),
+            tipoTelefone: obterValor('tipo-telefone') || 'Celular',
             telefone: obterValor('telefone').replace(/\D/g, ''),
-            senha: obterValor('senha', false)
+            genero: obterValor('genero'),
+            dataNascimento: obterValor('data-nascimento'),
+            senha: obterValor('senha', false),
+            confirmacaoSenha: obterValor('confirmar-senha', false)
         };
 
-        if (!dados.nome || !dados.sobrenome || !dados.email || !dados.telefone) {
+        if (!dados.nome || !dados.sobrenome || !dados.email || !dados.telefone || !dados.genero || !dados.dataNascimento) {
             mostrarMensagem('Preencha todos os campos obrigatórios.', 'erro');
             return;
         }
@@ -67,6 +71,21 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (dados.telefone.length < 10 || dados.telefone.length > 11) {
             mostrarMensagem('Informe um telefone válido com DDD.', 'erro');
             return;
+        }
+
+        if (dados.senha || dados.confirmacaoSenha) {
+            if (dados.senha !== dados.confirmacaoSenha) {
+                mostrarMensagem('A confirmação de senha não confere com a nova senha.', 'erro');
+                return;
+            }
+            const senhaForte = dados.senha.length >= 8 &&
+                /[A-Z]/.test(dados.senha) &&
+                /[a-z]/.test(dados.senha) &&
+                /[^A-Za-z0-9\s]/.test(dados.senha);
+            if (!senhaForte) {
+                mostrarMensagem('A senha deve ter pelo menos 8 caracteres, maiúsculas, minúsculas e caracteres especiais.', 'erro');
+                return;
+            }
         }
 
         if (JSON.stringify(dados) === JSON.stringify(dadosOriginaisPerfil)) {
@@ -80,7 +99,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         try {
             const response = await fetch(`http://localhost:5205/api/conta/${id}/perfil`, {
                 method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Usuario-Id': String(id)
+                },
                 body: JSON.stringify(dados)
             });
 
@@ -107,16 +129,34 @@ function preencherFormulario(usuario) {
     document.getElementById('nome').value = usuario.nome || '';
     document.getElementById('sobrenome').value = usuario.sobrenome || '';
     document.getElementById('email').value = usuario.email || '';
+    document.getElementById('tipo-telefone').value = usuario.tipoTelefone || 'Celular';
     document.getElementById('telefone').value = formatarTelefone(usuario.telefone || '');
+
+    const selGenero = document.getElementById('genero');
+    const generoBanco = usuario.genero === 'NaoInformado' ? 'Prefiro não informar' : (usuario.genero || 'Prefiro não informar');
+    if (selGenero) {
+        if (![...selGenero.options].some(o => o.value === generoBanco)) {
+            selGenero.add(new Option(generoBanco, generoBanco));
+        }
+        selGenero.value = generoBanco;
+    }
+
+    const dataNasc = String(usuario.dataNascimento || '2000-01-01').slice(0, 10);
+    document.getElementById('data-nascimento').value = dataNasc;
 }
 
 function criarSnapshotPerfil(usuario) {
+    const generoNormalizado = usuario.genero === 'NaoInformado' ? 'Prefiro não informar' : (usuario.genero || 'Prefiro não informar');
     return {
         nome: capitalizarNome(usuario.nome),
         sobrenome: capitalizarNome(usuario.sobrenome),
         email: String(usuario.email || '').trim().toLowerCase(),
+        tipoTelefone: String(usuario.tipoTelefone || 'Celular').trim(),
         telefone: String(usuario.telefone || '').replace(/\D/g, ''),
-        senha: ''
+        genero: generoNormalizado,
+        dataNascimento: String(usuario.dataNascimento || '2000-01-01').slice(0, 10),
+        senha: '',
+        confirmacaoSenha: ''
     };
 }
 

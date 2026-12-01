@@ -48,6 +48,28 @@
                 <div id="novo-endereco-form" class="hidden-form">
                     <input type="radio" name="endereco_tipo" value="novo" id="usar-novo" class="hidden-radio">
 
+                    <div class="form-row">
+                        <div class="input-group">
+                            <label>Tipo de Residência *</label>
+                            <select id="tipo-residencia">
+                                <option value="Casa" selected>Casa</option>
+                                <option value="Apartamento">Apartamento</option>
+                                <option value="Condomínio">Condomínio</option>
+                                <option value="Comercial">Comercial</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <label>Tipo de Logradouro *</label>
+                            <select id="tipo-logradouro">
+                                <option value="Rua" selected>Rua</option>
+                                <option value="Avenida">Avenida</option>
+                                <option value="Alameda">Alameda</option>
+                                <option value="Travessa">Travessa</option>
+                                <option value="Estrada">Estrada</option>
+                            </select>
+                        </div>
+                    </div>
+
                     <div class="input-group">
                         <label>Endereço (Logradouro) *</label>
                         <input type="text" id="logradouro">
@@ -59,14 +81,20 @@
                             <input type="text" id="numero">
                         </div>
                         <div class="input-group">
-                            <label>Bairro *</label>
-                            <input type="text" id="bairro">
+                            <label>Complemento / Observações</label>
+                            <input type="text" id="complemento">
                         </div>
                     </div>
 
-                    <div class="input-group">
-                        <label>Cidade *</label>
-                        <input type="text" id="cidade">
+                    <div class="form-row">
+                        <div class="input-group">
+                            <label>Bairro *</label>
+                            <input type="text" id="bairro">
+                        </div>
+                        <div class="input-group">
+                            <label>Cidade *</label>
+                            <input type="text" id="cidade">
+                        </div>
                     </div>
 
                     <div class="form-row">
@@ -106,6 +134,10 @@
                         <div class="input-group">
                             <label>CEP *</label>
                             <input type="text" id="cep">
+                        </div>
+                        <div class="input-group">
+                            <label>País *</label>
+                            <input type="text" id="pais" value="Brasil">
                         </div>
                     </div>
 
@@ -163,8 +195,8 @@
                     <div class="card-form">
                         <div class="cartao-item">
                             <div class="input-group">
-                                <label>Nome no Cartão</label>
-                                <input type="text" id="cartao-nome">
+                                <label>Nome Impresso no Cartão *</label>
+                                <input type="text" id="cartao-nome" maxlength="100" placeholder="COMO IMPRESSO NO CARTÃO">
                             </div>
 
                             <div class="input-group">
