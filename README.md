@@ -68,6 +68,9 @@ glaciar/
 │   ├── glaciar.API/            # Controllers REST, middlewares de erro, DI e Program.cs
 │   └── Dockerfile              # Build multi-stage e runtime da API .NET
 │
+├── scripts/                    # Scripts SQL de implantação e carga de domínios (RNF0013)
+│   └── seed_dominios.sql       # Seed idempotente (categorias, produtos outdoor, SKUs, usuários e cupons)
+│
 ├── tests/                      # Automação de testes de qualidade (Cypress)
 │   ├── cypress/e2e/            # Especificações de teste organizadas por domínio/módulo
 │   ├── cypress.config.js       # Configurações do Cypress (baseUrls, timeouts, projetos)

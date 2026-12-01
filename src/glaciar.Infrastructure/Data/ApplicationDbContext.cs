@@ -137,6 +137,171 @@ namespace glaciar.Infrastructure.Data
 
             modelBuilder.Entity<ChatbotFeedback>()
                 .HasIndex(cf => cf.Util);
+
+            modelBuilder.Entity<LogTransacao>()
+                .HasIndex(l => l.DataHora);
+
+            modelBuilder.Entity<LogTransacao>()
+                .HasIndex(l => l.UsuarioId);
         }
+
+        // =====================================================================
+        // AUDITORIA AUTOMÁTICA DE OPERAÇÕES DE ESCRITA (RNF0012)
+        // =====================================================================
+        public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+        {
+            if (_registrandoAuditoria)
+            {
+                return await base.SaveChangesAsync(cancellationToken);
+            }
+
+            var agora = DateTime.UtcNow;
+            var capturasAlteracao = new List<(EntityEntry Entry, Dictionary<string, object?> Alteracoes)>();
+            var capturasInsercao = new List<(EntityEntry Entry, Dictionary<string, object?> Valores)>();
+
+            foreach (var entry in ChangeTracker.Entries().ToList())
+            {
+                if (entry.Entity is LogTransacao) continue;
+
+                if (entry.State == EntityState.Modified)
+                {
+                    var alteracoes = new Dictionary<string, object?>();
+                    foreach (var prop in entry.Properties)
+                    {
+                        if (!prop.IsModified) continue;
+                        var antes = prop.OriginalValue;
+                        var depois = prop.CurrentValue;
+                        if (Equals(antes, depois)) continue;
+
+                        alteracoes[prop.Metadata.Name] = EhCampoSensivel(prop.Metadata.Name)
+                            ? new { Antes = "***", Depois = "***" }
+                            : new { Antes = antes, Depois = depois };
+                    }
+
+                    if (alteracoes.Count > 0)
+                    {
+                        capturasAlteracao.Add((entry, alteracoes));
+                    }
+                }
+                else if (entry.State == EntityState.Added)
+                {
+                    var valores = new Dictionary<string, object?>();
+                    foreach (var prop in entry.Properties)
+                    {
+                        if (prop.IsTemporary) continue;
+                        valores[prop.Metadata.Name] = EhCampoSensivel(prop.Metadata.Name)
+                            ? "***"
+                            : prop.CurrentValue;
+                    }
+
+                    capturasInsercao.Add((entry, valores));
+                }
+            }
+
+            var linhasAfetadas = await base.SaveChangesAsync(cancellationToken);
+
+            if (capturasAlteracao.Count == 0 && capturasInsercao.Count == 0)
+            {
+                return linhasAfetadas;
+            }
+
+            var logs = new List<LogTransacao>(capturasAlteracao.Count + capturasInsercao.Count);
+
+            foreach (var (entry, alteracoes) in capturasAlteracao)
+            {
+                logs.Add(new LogTransacao
+                {
+                    DataHora = agora,
+                    UsuarioId = ResolverUsuarioDaEntrada(entry),
+                    Entidade = entry.Metadata.ClrType.Name,
+                    ChavePrimaria = ObterChavePrimaria(entry),
+                    Operacao = "Alteracao",
+                    DadosAlterados = JsonSerializer.Serialize(alteracoes)
+                });
+            }
+
+            foreach (var (entry, valores) in capturasInsercao)
+            {
+                foreach (var prop in entry.Properties.Where(p => p.Metadata.IsPrimaryKey()))
+                {
+                    valores[prop.Metadata.Name] = prop.CurrentValue;
+                }
+
+                logs.Add(new LogTransacao
+                {
+                    DataHora = agora,
+                    UsuarioId = ResolverUsuarioDaEntrada(entry),
+                    Entidade = entry.Metadata.ClrType.Name,
+                    ChavePrimaria = ObterChavePrimaria(entry),
+                    Operacao = "Insercao",
+                    DadosAlterados = JsonSerializer.Serialize(valores)
+                });
+            }
+
+            _registrandoAuditoria = true;
+            try
+            {
+                LogsTransacoes.AddRange(logs);
+                await base.SaveChangesAsync(cancellationToken);
+            }
+            finally
+            {
+                _registrandoAuditoria = false;
+            }
+
+            return linhasAfetadas;
+        }
+
+        /// <summary>
+        /// Registra auditoria para operações ExecuteUpdateAsync que não passam pelo ChangeTracker,
+        /// participando da transação atual sem descarregar prematuramente entidades rastreadas.
+        /// </summary>
+        public async Task RegistrarLogDiretoAsync(
+            string entidade,
+            string chavePrimaria,
+            string operacao,
+            object dadosAlterados,
+            int? usuarioId = null)
+        {
+            var agora = DateTime.UtcNow;
+            var responsavel = usuarioId ?? UsuarioResponsavelId;
+            var json = JsonSerializer.Serialize(dadosAlterados);
+
+            await Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO "LogsTransacoes" ("DataHora", "UsuarioId", "Entidade", "ChavePrimaria", "Operacao", "DadosAlterados")
+                VALUES ({agora}, {responsavel}, {entidade}, {chavePrimaria}, {operacao}, {json})
+                """);
+        }
+
+        private int? ResolverUsuarioDaEntrada(EntityEntry entry)
+        {
+            if (UsuarioResponsavelId is > 0) return UsuarioResponsavelId;
+
+            if (entry.Entity is Usuario u && u.Id > 0)
+            {
+                return u.Id;
+            }
+
+            var propUsuarioId = entry.Properties.FirstOrDefault(p => p.Metadata.Name == "UsuarioId");
+            if (propUsuarioId?.CurrentValue is int uid && uid > 0)
+            {
+                return uid;
+            }
+
+            return null;
+        }
+
+        private static string ObterChavePrimaria(EntityEntry entry)
+        {
+            var pks = entry.Properties
+                .Where(p => p.Metadata.IsPrimaryKey())
+                .Select(p => p.CurrentValue?.ToString() ?? string.Empty)
+                .ToList();
+
+            return pks.Count > 0 ? string.Join(",", pks) : "0";
+        }
+
+        private static bool EhCampoSensivel(string nomePropriedade) =>
+            string.Equals(nomePropriedade, "SenhaHash", StringComparison.OrdinalIgnoreCase);
     }
 }
