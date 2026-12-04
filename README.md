@@ -43,7 +43,8 @@ O projeto foi concebido e implementado para a disciplina de **LES (Laboratório 
 | **Frontend** | Vanilla JavaScript (ES6+), HTML5 Semântico, Vanilla CSS | Zero dependências ou frameworks pesados; componentização nativa (Toast, Loading Overlay); máxima velocidade de carregamento e controle total sobre o DOM. |
 | **Backend** | .NET 10 (C#) & ASP.NET Core Web API | **Clean Architecture** e **DDD**; separação estrita em 4 camadas (`Domain`, `Application`, `Infrastructure`, `API`); mapeamento com AutoMapper; validação fluida com Domain Exceptions. |
 | **Persistência** | PostgreSQL (Supabase) & Entity Framework Core | Migrações versionadas, transações atômicas com **Unit of Work**, `ExecuteUpdate` para concorrência de estoque e `AsSplitQuery` para leitura eficiente de agregados. |
-| **Contêineres** | Docker & Docker Compose | Ambientes reprodutíveis e isolados; API conteinerizada em imagem .NET 10 SDK/ASP.NET e Frontend servido via servidor Nginx Alpine ultraleve. |
+| **IA Generativa Local** | Ollama (`glaciar-assistant` / `hf.co/GustavoAranda/glauciar:Q4_K_M`) | Inferência local para o chatbot consultivo (**Glaucia**), usando modelo GGUF customizado via `ollama/Modelfile` sem dependência de APIs pagas. |
+| **Contêineres** | Docker & Docker Compose | Ambientes reprodutíveis e isolados; API conteinerizada em imagem .NET 10, Frontend via Nginx Alpine e servidor Ollama com provisionamento automático do modelo. |
 | **Qualidade & QA** | Cypress 16+ (JavaScript) | Suíte automatizada cobrindo jornadas E2E completas no navegador e testes diretos de contrato HTTP (`cy.request()`). |
 
 ---
@@ -68,6 +69,10 @@ glaciar/
 │   ├── glaciar.API/            # Controllers REST, middlewares de erro, DI e Program.cs
 │   └── Dockerfile              # Build multi-stage e runtime da API .NET
 │
+├── ollama/                     # Provisionamento do modelo de IA local (Ollama)
+│   ├── Modelfile               # Definição do modelo customizado `glaciar-assistant` (template, parâmetros e prompt base)
+│   └── entrypoint.sh           # Script de inicialização: baixa o modelo base e cria o `glaciar-assistant`
+│
 ├── scripts/                    # Script SQL único de implantação e carga (RNF0013)
 │   └── glaciar_completo.sql    # DDL das tabelas + domínios (produtos, SKUs, cupons) + clientes e pedidos da apresentação
 │
@@ -77,7 +82,6 @@ glaciar/
 │   └── package.json            # Dependências e scripts de execução de teste
 │
 ├── docker-compose.yml          # Orquestração local dos serviços API e Frontend
-├── .env                        # Variáveis de ambiente (string de conexão do PostgreSQL)
 └── *.md                        # Documentações técnicas especializadas da aplicação
 ```
 
@@ -155,10 +159,23 @@ A API não aplica migrations automaticamente na inicialização (`Program.cs`). 
 ### 5.4 Rodar em Ambiente de Desenvolvimento (Local)
 Para desenvolver e depurar sem buildar imagens da API e do frontend a cada alteração:
 
-1. **(Opcional) Subir apenas o Ollama para o chatbot:**
-   ```bash
-   docker compose up -d ollama
-   ```
+1. **(Opcional) Subir o Ollama localmente para o chatbot:**
+   * **Opção 1 — Via Docker (recomendado):**
+     ```bash
+     docker compose up -d ollama
+     ```
+     Na **primeira execução**, o `ollama/entrypoint.sh` baixa automaticamente o modelo base (`hf.co/GustavoAranda/glauciar:Q4_K_M` no Hugging Face) e cria o modelo customizado `glaciar-assistant` a partir de `ollama/Modelfile`, persistindo tudo no volume `ollama_data`. Esse processo exige acesso à internet e pode levar alguns minutos dependendo da conexão. Acompanhe o andamento com:
+     ```bash
+     docker compose logs -f ollama
+     ```
+     Quando aparecer `Modelo 'glaciar-assistant' pronto para inferência!` (ou `ollama list` exibir `glaciar-assistant`), a porta `11434` estará pronta para uso.
+   * **Opção 2 — Ollama instalado nativamente na máquina (sem Docker):**
+     Com o [Ollama](https://ollama.com/) instalado e em execução (`ollama serve` na porta `11434`), baixe o modelo base e crie o modelo customizado manualmente na raiz do projeto:
+     ```bash
+     ollama pull hf.co/GustavoAranda/glauciar:Q4_K_M
+     ollama create glaciar-assistant -f ollama/Modelfile
+     ```
+     *(Sem o `ollama create`, a API falhará ao tentar consultar o modelo `glaciar-assistant` configurado em `appsettings.Development.json`.)*
 2. **Subir a API .NET 10:**
    ```bash
    dotnet run --project src/glaciar.API
@@ -170,6 +187,8 @@ Para desenvolver e depurar sem buildar imagens da API e do frontend a cada alter
    npx http-server frontend -p 5500
    ```
    Acesse `http://localhost:5500` (ou `http://127.0.0.1:5500`).
+
+> ℹ️ **Sobre desempenho e limites da IA local:** por padrão o contêiner `ollama` executa em CPU (sem passthrough de GPU configurado no `docker-compose.yml`), portanto cada resposta pode levar dezenas de segundos. A API aplica timeout padrão de `180s` e rate limit no endpoint `/api/chatbot/mensagem` (máximo de 2 inferências simultâneas com fila de 4, e 10 requisições/minuto por IP).
 
 ---
 
@@ -184,6 +203,8 @@ docker compose up --build -d
 * 🌐 **Frontend (Nginx):** [http://localhost:5500](http://localhost:5500) (porta interna `80`)
 * ⚙️ **Backend API (.NET 10):** [http://localhost:5205/api](http://localhost:5205/api) (porta interna `8080`)
 * 🤖 **Ollama (IA Local):** `http://127.0.0.1:11434`
+
+> ⏳ **Importante na primeira inicialização:** O serviço `api` possui `depends_on: ollama (condition: service_healthy)` com `start_period` de até `15m`. Na primeira subida, a API e o Frontend aguardarão o Ollama concluir o download de `hf.co/GustavoAranda/glauciar:Q4_K_M` e criar o modelo `glaciar-assistant`. Acompanhe com `docker compose logs -f ollama`.
 
 Para encerrar os contêineres:
 ```bash
