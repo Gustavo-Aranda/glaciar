@@ -13,7 +13,7 @@ namespace glaciar.Infrastructure.AI
     ///   Ollama:BaseUrl (ex: http://ollama:11434 ou http://localhost:11434)
     ///   Ollama:Model (ex: glaciar-assistant)
     ///   Ollama:Temperature (padrão: 0.1)
-    ///   Ollama:MaxTokens (padrão: 85)
+    ///   Ollama:MaxTokens (padrão: 160)
     ///   Ollama:KeepAlive (padrão: 15m)
     /// </summary>
     public class OllamaAiService : IOllamaAiService
