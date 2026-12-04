@@ -68,8 +68,8 @@ glaciar/
 │   ├── glaciar.API/            # Controllers REST, middlewares de erro, DI e Program.cs
 │   └── Dockerfile              # Build multi-stage e runtime da API .NET
 │
-├── scripts/                    # Scripts SQL de implantação e carga de domínios (RNF0013)
-│   └── seed_dominios.sql       # Seed idempotente (categorias, produtos outdoor, SKUs, usuários e cupons)
+├── scripts/                    # Script SQL único de implantação e carga (RNF0013)
+│   └── glaciar_completo.sql    # DDL das tabelas + domínios (produtos, SKUs, cupons) + clientes e pedidos da apresentação
 │
 ├── tests/                      # Automação de testes de qualidade (Cypress)
 │   ├── cypress/e2e/            # Especificações de teste organizadas por domínio/módulo
@@ -83,37 +83,128 @@ glaciar/
 
 ---
 
-## 🚀 5. Como Rodar o Projeto (Docker & Testes)
+## 🚀 5. Guia Completo: Ambiente, Banco, Variáveis, Execução e Publicação
 
-### 5.1 Rodando com Docker Compose
+### 5.1 Pré-requisitos (Ambiente de Desenvolvimento)
+Antes de iniciar, instale na máquina:
+* **.NET 10 SDK** — para compilar e executar a API localmente (`dotnet run` / `dotnet publish`).
+* **Docker e Docker Compose** — para subir os contêineres da aplicação (`api`, `frontend` Nginx e `ollama`).
+* **Node.js (v18+) e npm** — para executar a suíte de testes Cypress em `tests/` (ou servir o frontend localmente).
+* **Banco PostgreSQL / Supabase** — instância PostgreSQL acessível via string de conexão (ou projeto no Supabase).
 
-Toda a infraestrutura (API .NET e Frontend Nginx) pode ser instanciada rapidamente com o Docker Compose:
+---
 
-#### 1. Configurar o arquivo `.env`
-Certifique-se de que o arquivo `.env` existe na raiz do projeto com a string de conexão do Supabase/PostgreSQL configurada.
+### 5.2 Configurar Variáveis de Ambiente, Chaves de API e Senhas
+O projeto não utiliza chaves pagas de APIs externas (a IA generativa roda localmente com **Ollama**).
 
-#### 2. Subir os Contêineres
-Na raiz do projeto, execute:
+> ⚠️ **Nota acadêmica:** As credenciais, senhas de acesso e dados de conexão com o banco abaixo estão detalhados neste `README.md` **por solicitação expressa do professor**, exclusivamente para facilitar a execução e avaliação do projeto na disciplina de LES. Em ambientes reais de produção, esses valores nunca devem ser versionados.
+
+1. **Arquivo `.env` na raiz do projeto** *(usado pelo `docker-compose.yml`)*:
+   ```env
+   SUPABASE_CONNECTION=Host=aws-1-sa-east-1.pooler.supabase.com;Port=5432;Database=postgres;Username=postgres.izgsumhbskqzuowxttyx;Password=nIlBJHhLf1033tKb;Pooling=false;CommandTimeout=1000
+   OLLAMA_BASE_MODEL=hf.co/GustavoAranda/glauciar:Q4_K_M
+   OLLAMA_MODEL=glaciar-assistant
+   ```
+   Variáveis opcionais aceitas pelo `docker-compose.yml`: `OLLAMA_BASE_URL` (padrão `http://ollama:11434`), `OLLAMA_TEMPERATURE` (`0.1`), `OLLAMA_MAX_TOKENS` (`160`), `OLLAMA_KEEP_ALIVE` (`15m`) e `OLLAMA_TIMEOUT_SECONDS` (`180`).
+
+2. **Arquivo `src/glaciar.API/appsettings.Development.json`** *(usado ao rodar a API localmente com `dotnet run`)*:
+   ```json
+   {
+     "ConnectionStrings": {
+       "DefaultConnection": "Host=aws-1-sa-east-1.pooler.supabase.com;Port=5432;Database=postgres;Username=postgres.izgsumhbskqzuowxttyx;Password=nIlBJHhLf1033tKb;Pooling=false;CommandTimeout=1000"
+     },
+     "Ollama": {
+       "BaseUrl": "http://localhost:11434",
+       "Model": "glaciar-assistant",
+       "Temperature": 0.1,
+       "MaxTokens": 160,
+       "KeepAlive": "15m",
+       "TimeoutSeconds": 180
+     }
+   }
+   ```
+
+3. **Credenciais de Acesso ao Sistema (Contas Seed — `scripts/glaciar_completo.sql`):**
+   Todas as contas pré-cadastradas utilizam a mesma senha padrão **`Senha123!`**:
+
+   | Perfil | E-mail | Senha | Observação |
+   | :--- | :--- | :--- | :--- |
+   | **Administrador (`ADM`)** | `admin@glaciar.com` | `Senha123!` | Acesso ao painel administrativo (`/frontend/admin/`) |
+   | **Cliente (`CLI`)** | `cliente@glaciar.com` | `Senha123!` | Cliente padrão com endereço, cartão e cupom `TROCA-APR-150` |
+   | **Cliente (`CLI`)** | `mariana.silva@glaciar.com` | `Senha123!` | Cliente de apresentação com cupom `TROCA-APR-80` |
+   | **Cliente (`CLI`)** | `lucas.oliveira@glaciar.com` | `Senha123!` | Cliente de apresentação (`RJ`) |
+   | **Cliente (`CLI`)** | `camila.santos@glaciar.com` | `Senha123!` | Cliente de apresentação (`MG`) |
+   | **Cliente (`CLI`)** | `rafael.costa@glaciar.com` | `Senha123!` | Cliente de apresentação (`RS`) |
+
+---
+
+### 5.3 Criar e Popular o Banco de Dados
+A API não aplica migrations automaticamente na inicialização (`Program.cs`). Em um banco PostgreSQL/Supabase limpo:
+
+1. Acesse o **SQL Editor** do Supabase (ou conecte via `psql`).
+2. Execute o script único e idempotente [`scripts/glaciar_completo.sql`](./scripts/glaciar_completo.sql):
+   ```bash
+   psql "postgresql://USUARIO:SENHA@HOST:5432/postgres" -f scripts/glaciar_completo.sql
+   ```
+   Ele cria todas as 19 tabelas, índices, categorias, 13 produtos, 26 SKUs, usuários (`admin@glaciar.com` e `cliente@glaciar.com`, além de 4 clientes extras — todos com senha `Senha123!`), endereços, cartões, cupons e pedidos de `06/2026` a `12/2026` para popular o gráfico de análise.
+
+*(Opcional: caso prefira criar o schema via EF Core, execute `dotnet ef database update --project src/glaciar.Infrastructure --startup-project src/glaciar.API` e, em seguida, rode o `scripts/glaciar_completo.sql` para carregar os dados.)*
+
+---
+
+### 5.4 Rodar em Ambiente de Desenvolvimento (Local)
+Para desenvolver e depurar sem buildar imagens da API e do frontend a cada alteração:
+
+1. **(Opcional) Subir apenas o Ollama para o chatbot:**
+   ```bash
+   docker compose up -d ollama
+   ```
+2. **Subir a API .NET 10:**
+   ```bash
+   dotnet run --project src/glaciar.API
+   ```
+   A API ficará disponível em `http://localhost:5205` (e `https://localhost:7015` no perfil `https`).
+3. **Servir o Frontend na porta `5500`** *(porta liberada no CORS da API)*:
+   Use a extensão **Live Server** do VS Code ou via Node:
+   ```bash
+   npx http-server frontend -p 5500
+   ```
+   Acesse `http://localhost:5500` (ou `http://127.0.0.1:5500`).
+
+---
+
+### 5.5 Publicar e Rodar a Aplicação (Docker Compose & Build Manual)
+
+#### Opção A — Publicação completa com Docker Compose (Recomendado)
+Na raiz do projeto (com o `.env` configurado):
 ```bash
-# Construir as imagens e iniciar os serviços
-docker compose up --build
-
-# Ou iniciar em segundo plano (modo detached):
+# Construir as imagens e iniciar os serviços (ollama, api e frontend)
 docker compose up --build -d
 ```
+* 🌐 **Frontend (Nginx):** [http://localhost:5500](http://localhost:5500) (porta interna `80`)
+* ⚙️ **Backend API (.NET 10):** [http://localhost:5205/api](http://localhost:5205/api) (porta interna `8080`)
+* 🤖 **Ollama (IA Local):** `http://127.0.0.1:11434`
 
-#### 3. Acessar as Aplicações
-* 🌐 **Frontend (Loja & Painel Admin):** [http://localhost:5500](http://localhost:5500)
-* ⚙️ **Backend API (.NET Core):** [http://localhost:5205/api](http://localhost:5205/api)
-
-#### 4. Encerrar a Execução
+Para encerrar os contêineres:
 ```bash
 docker compose down
 ```
 
+#### Opção B — Build / Publish manual para servidor próprio
+* **Backend (.NET 10):**
+  ```bash
+  dotnet publish src/glaciar.API/glaciar.API.csproj -c Release -o ./publish
+  ```
+  No servidor de destino, defina `ConnectionStrings__DefaultConnection` (e `Ollama__BaseUrl`, se aplicável) nas variáveis de ambiente e execute:
+  ```bash
+  dotnet ./publish/glaciar.API.dll
+  ```
+* **Frontend (Estático):**
+  Publique o conteúdo da pasta `frontend/` em qualquer servidor web (Nginx, Caddy, Apache ou hospedagem estática). Caso a API esteja em outro domínio/porta diferente de `http://localhost:5205/api`, atualize a URL base nos scripts de `frontend/` e libere a nova origem no CORS em `src/glaciar.API/Program.cs`.
+
 ---
 
-### 5.2 Instalando e Executando os Testes (Cypress)
+### 5.6 Instalando e Executando os Testes (Cypress)
 
 A suíte de testes de ponta a ponta e contrato HTTP é gerenciada na pasta `tests/`.
 
